@@ -1,0 +1,66 @@
+// Use DBML to define your database structure
+// Docs: https://dbml.dbdiagram.io/docs
+
+
+
+Table researchers {
+  researcher_uid uuid [primary key, default: `gen_random_uuid()`]
+  name varchar [not null]
+  password_hash varchar [not null]
+}
+
+Table project_leaders {
+  leader_uid uuid [primary key, default: `gen_random_uuid()`]
+  name varchar [not null]
+
+  encryption_key_version integer [not null, default: 0]
+  password_hash varchar [not null]
+  private_key varchar [not null]
+
+  public_key varchar [not null]
+}
+
+Table system_administrators {
+  admin_uid uuid [primary key]
+  name varchar [not null]
+  password_hash varchar [not null]
+}
+
+
+
+
+Table projects {
+  project_uid uuid [primary key, default: `gen_random_uuid()`]
+  name varchar [not null]
+  owner_uid uuid [not null]
+  path varchar [not null]
+}
+Table project_permissions {
+  project_uid uuid
+  researcher_uid uuid
+  indexes {
+    (project_uid, researcher_uid) [pk]
+  }
+}
+
+Table project_items {
+  project_uid uuid [not null]
+  item_path varchar [not null]
+  hash varchar [not null]
+  signature varchar
+
+  indexes {
+    (project_uid, item_path) [pk]
+  }
+}
+
+
+
+
+
+
+
+ref: project_leaders.leader_uid < projects.owner_uid
+ref: researchers.researcher_uid < project_permissions.researcher_uid
+ref: projects.project_uid < project_permissions.project_uid
+ref: projects.project_uid < project_items.project_uid
