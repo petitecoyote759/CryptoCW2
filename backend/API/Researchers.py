@@ -1,6 +1,7 @@
-from ..app import app, getRequestJson
-from ..Handlers import DBHandler, JWTHandler
-from ..Settings import *
+from App import app, getRequestJson, sessions
+from ConsoleHandler import sessionLock, latestSession
+from Handlers import DBHandler, JWTHandler
+from Settings import *
 from typing import Any
 from flask import jsonify, Response, session
 
@@ -22,7 +23,15 @@ def login():
     sessionID, token = JWTHandler.generateSessionJWT()
     session[sessionID] = {"type": result["type"], "name": result["name"]}
     if result["type"] == "researcher":
-        session[sessionID]["currentProject"] = ""
+        sessions[sessionID]["currentProject"] = ""
+
+    # For console
+    with sessionLock:
+        latestSession.clear()
+        latestSession.update(sessions)
+
+
+
 
     # Add cookie containing session id and make session for user    
     response: Response = jsonify({"success": "successfully logged in."})

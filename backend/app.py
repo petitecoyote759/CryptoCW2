@@ -6,6 +6,8 @@ from typing import Any
 from flask_wtf.csrf import CSRFProtect
 from configparser import ConfigParser, SectionProxy
 
+import threading
+from ConsoleHandler import handleConsole
 
 
 
@@ -85,5 +87,12 @@ app.secret_key = signingKey
 csrf = CSRFProtect(app)
 
 
-def run():
-    app.run(host='0.0.0.0', port=5000, debug=True)
+
+
+
+
+def runFlask():
+    commandThread = threading.Thread(target=handleConsole)
+    commandThread.start()
+
+    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
