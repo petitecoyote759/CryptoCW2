@@ -1,6 +1,7 @@
 import APIHandler
 from typing import Any
-
+import os
+import pathlib
 
 
 def quickLogin():
@@ -11,7 +12,7 @@ def getPrettyListString(data: list[Any]) -> str:
     return '    '.join([f"'{item}'" for item in data])
 
 
-
+currentPath = ""
 currentProject = ""
 def setProject(command: str):
     global currentProject
@@ -40,6 +41,31 @@ def getHelpString(_):
 
 
 
+def uploadFile(command: str):
+    path = '\\ '.join(command.split(' ')[1:])
+    if pathlib.Path(path).exists() == False:
+        return "Invalid Path."
+
+    return APIHandler.uploadProjectFile(currentProject, path)
+
+
+def changeDirectory(command: str):
+    global currentPath
+    newPath = '\\ '.join(command.split(' ')[1:])
+    currentPath = os.path.normpath(os.path.join(os.sep, currentPath, newPath))
+    currentPath = currentPath.lstrip(os.sep)
+
+
+def listDirectory(command: str):
+    result = APIHandler.listProjectDirectory(currentProject, currentPath)
+    if result == None:
+        return
+    return getPrettyListString(result)
+
+
+
+
+
 commands = {
     "help": getHelpString,
 
@@ -54,13 +80,20 @@ commands = {
     "select": setProject,
     "set": setProject,
     "use": setProject,
+
+    "upload": uploadFile,
+    "up": uploadFile,
+
+    "cd": changeDirectory,
+
+    "ls": listDirectory,
 }
 
 
 def HandleInput():
 
     while True:
-        command: str = input(f"{currentProject}> ")
+        command: str = input(f"{currentProject}|{currentPath}> ")
         keyword = command.split(' ')[0]
         if keyword in commands:
             result = commands[keyword](command)

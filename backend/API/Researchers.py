@@ -4,6 +4,9 @@ from Handlers import DBHandler, JWTHandler
 from Settings import *
 from typing import Any
 from flask import jsonify, Response, request
+from werkzeug.utils import secure_filename
+import hashlib
+import hmac
 
 
 
@@ -73,3 +76,88 @@ def getProjects():
 
     return projects, 200
 
+
+
+
+
+@app.route("/api/researchers/project/<project>", methods=["POST"])
+def uploadProjectFile(project: str):
+    token = request.cookies.get("session_token")
+
+    if token == None:
+        return 'Not Logged In', 400
+
+    result = JWTHandler.JWTIsValid(token)
+    if "error" in result:
+        return 'JWT Not Valid', 401
+
+    sessionID = result["sessionID"]
+    sessionData = sessions.get(sessionID)
+    if sessionData == None:
+        return {"error": "Invalid session ID, please log in again."}, 400
+
+
+    if 'file' not in request.files:
+        return {"error": "Missing file..."}, 400
+
+    file = request.files['file']
+
+    if file.filename == '' or file.filename == None:
+        return {"error": "No file selected"}, 400
+
+    filename = secure_filename(file.filename)
+
+    fileData = file.read()
+    actualHash = hashlib.sha256(fileData).hexdigest()
+
+    expectedHash = request.form.get("hash")
+    if expectedHash == None:
+        return {"error": "Missing file hash in json."}
+
+
+    if not hmac.compare_digest(actualHash.lower(), expectedHash.lower()):
+        return {"error": "Integrity check failed."}, 400
+
+
+    DBHandler.saveFile(project, filename, fileData, actualHash)
+
+
+    return {"success": f"File {filename} saved."}
+
+
+
+
+
+
+@app.route("/api/researchers/project/<project>/list", methods=["GET"])
+def listProjectDirectory(project: str):
+    token = request.cookies.get("session_token")
+
+    if token == None:
+        return 'Not Logged In', 400
+
+    result = JWTHandler.JWTIsValid(token)
+    if "error" in result:
+        return 'JWT Not Valid', 401
+
+    sessionID = result["sessionID"]
+    sessionData = sessions.get(sessionID)
+    if sessionData == None:
+        return {"error": "Invalid session ID, please log in again."}, 400
+
+
+
+    json = getRequestJson({"path": str, "recursive": bool})
+    if "error" in json:
+        return {"error": "Missing 'path' or 'recursive' in json body."}, 400
+
+
+    errorResponse = {"error": "Access Denied or project does not exist"}, 401
+
+    if DBHandler.researcherCanAccessProject(sessionData["UUID"], project) == False:
+        return errorResponse
+
+
+    files = DBHandler.listProjectFiles(project, json["path"], json["recursive"])
+
+    return {"directories": files}, 200

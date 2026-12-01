@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 from flask_wtf.csrf import CSRFProtect
 from configparser import ConfigParser, SectionProxy
+import Settings
 
 import threading
 from ConsoleHandler import handleConsole
@@ -76,6 +77,7 @@ def getRequestJson(required: dict[str, type], soft: bool = False) -> dict[str, A
 
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = Settings.maxFileSize * 1024 * 1024
 CORS(app,
      resources={
          r"/api/*": {

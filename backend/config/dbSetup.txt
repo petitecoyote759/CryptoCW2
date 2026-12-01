@@ -20,30 +20,29 @@ CREATE TABLE "system_administrators" (
 );
 
 CREATE TABLE "projects" (
-  "project_uid" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
-  "name" varchar NOT NULL,
-  "owner_uid" uuid NOT NULL,
-  "path" varchar NOT NULL
+  "name" varchar PRIMARY KEY,
+  "owner_uid" uuid NOT NULL
 );
 
 CREATE TABLE "project_permissions" (
-  "project_uid" uuid,
+  "project_name" varchar,
   "researcher_uid" uuid,
-  PRIMARY KEY ("project_uid", "researcher_uid")
+  PRIMARY KEY ("project_name", "researcher_uid")
 );
 
 CREATE TABLE "project_items" (
-  "project_uid" uuid NOT NULL,
+  "project_name" varchar NOT NULL,
   "item_path" varchar NOT NULL,
+  "data" bytea NOT NULL,
   "hash" varchar NOT NULL,
   "signature" varchar,
-  PRIMARY KEY ("project_uid", "item_path")
+  PRIMARY KEY ("project_name", "item_path")
 );
 
 ALTER TABLE "projects" ADD FOREIGN KEY ("owner_uid") REFERENCES "project_leaders" ("leader_uid") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "project_permissions" ADD FOREIGN KEY ("researcher_uid") REFERENCES "researchers" ("researcher_uid") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_permissions" ADD FOREIGN KEY ("project_uid") REFERENCES "projects" ("project_uid") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_permissions" ADD FOREIGN KEY ("project_name") REFERENCES "projects" ("name") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_items" ADD FOREIGN KEY ("project_uid") REFERENCES "projects" ("project_uid") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_items" ADD FOREIGN KEY ("project_name") REFERENCES "projects" ("name") DEFERRABLE INITIALLY IMMEDIATE;

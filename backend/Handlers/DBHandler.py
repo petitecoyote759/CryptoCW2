@@ -1,6 +1,6 @@
 from pathlib import Path
 from configparser import ConfigParser
-import psycopg2
+import psycopg2, os
 from psycopg2.extensions import connection, cursor
 from typing import Any
 from . import HashHandler
@@ -127,4 +127,70 @@ def loginResearcher(username: str, password: str) -> dict[str, str]:
 
 def getResearcherProjects(uuid: str):
 
-    return {"projects": ["blah", "blah2"]}
+    database.executeQuery("""
+    SELECT project_name 
+    FROM public.project_permissions
+    WHERE researcher_uid = %s;
+    """, (uuid,))
+
+    return {"projects": [group[0] for group in database.cur.fetchall()]}
+
+
+
+
+
+def researcherCanAccessProject(uuid: str, project: str) -> bool:
+    database.executeQuery("""
+    SELECT EXISTS (SELECT 1 FROM public.project_permissions
+    WHERE researcher_uid = %s AND project_name = %s);
+    """, (uuid, project))
+
+
+    authorised = database.cur.fetchone()
+    if authorised == None:
+        return False
+
+    return authorised[0] 
+
+
+
+
+
+def listProjectFiles(projectName: str, currentPath: str, recursive: bool = False):
+
+    database.executeQuery("""
+    SELECT item_path FROM public.project_items
+    WHERE project_name = %s;
+    """, (projectName,))
+
+    paths = [file[0] for file in database.cur.fetchall()]
+
+    contents = set()
+
+    for path in paths:
+        relative = os.path.relpath(path, currentPath)
+
+        if relative == "." or relative.startswith(".."):
+            continue
+
+        start = relative.split(os.sep)[0]
+        contents.add(start)
+
+    return sorted(contents)
+
+
+
+
+
+
+
+def saveFile(project, name, bytes, hash):
+
+    database.executeQuery("""
+    INSERT INTO public.project_items (project_name, item_path, data, hash)
+    VALUES (%s, %s, %s, %s);
+    """, (project, name, bytes, hash))
+
+    database.conn.commit()
+
+    print(f"Saving file in project {project}, path = {name}, and a bunch of bytes.")

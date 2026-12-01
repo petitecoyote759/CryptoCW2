@@ -30,27 +30,26 @@ Table system_administrators {
 
 
 Table projects {
-  project_uid uuid [primary key, default: `gen_random_uuid()`]
-  name varchar [not null]
+  name varchar [primary key]
   owner_uid uuid [not null]
-  path varchar [not null]
 }
 Table project_permissions {
-  project_uid uuid
+  project_name varchar
   researcher_uid uuid
   indexes {
-    (project_uid, researcher_uid) [pk]
+    (project_name, researcher_uid) [pk]
   }
 }
 
 Table project_items {
-  project_uid uuid [not null]
+  project_name varchar [not null]
   item_path varchar [not null]
+  data bytea [not null]
   hash varchar [not null]
   signature varchar
 
   indexes {
-    (project_uid, item_path) [pk]
+    (project_name, item_path) [pk]
   }
 }
 
@@ -62,5 +61,5 @@ Table project_items {
 
 ref: project_leaders.leader_uid < projects.owner_uid
 ref: researchers.researcher_uid < project_permissions.researcher_uid
-ref: projects.project_uid < project_permissions.project_uid
-ref: projects.project_uid < project_items.project_uid
+ref: projects.name < project_permissions.project_name
+ref: projects.name < project_items.project_name
