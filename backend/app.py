@@ -4,6 +4,40 @@ import os, json
 from pathlib import Path
 from typing import Any
 from flask_wtf.csrf import CSRFProtect
+from configparser import ConfigParser, SectionProxy
+
+
+
+
+def getEnvItem(name: str, collection: SectionProxy) -> str:
+    if name not in collection:
+        raise Exception(f"Missing item '{name}' in .env")
+    return collection[name]
+
+
+
+# Reading Keys
+
+parser = ConfigParser()
+parser.read(Path(__file__).parent / ".env")
+if 'Keys' not in parser:
+    raise Exception("Missing 'Keys' section in .env")
+keys = parser['Keys']
+signingKey: str = getEnvItem("signing_key", keys)
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
 
 
 
