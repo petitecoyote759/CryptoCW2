@@ -87,7 +87,11 @@ def changeDirectory(command: str):
 
 
 def listDirectory(command: str):
-    result = APIHandler.listProjectDirectory(currentProject, currentPath)
+    recursive = False
+    params = (' '.join(command.split(' ')[1:])).strip().lower()
+    if params == "-r":
+        recursive = True
+    result = APIHandler.listProjectDirectory(currentProject, currentPath, recursive)
     if result == None:
         return
     return getPrettyDirectoryString(result)
