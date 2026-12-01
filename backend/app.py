@@ -80,3 +80,10 @@ CORS(app,
          }
      },
      supports_credentials=True)
+
+app.secret_key = signingKey
+csrf = CSRFProtect(app)
+
+
+def run():
+    app.run(host='0.0.0.0', port=5000, debug=True)
