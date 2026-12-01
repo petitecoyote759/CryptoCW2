@@ -3,25 +3,25 @@ from ConsoleHandler import sessionLock, latestSession
 from Handlers import DBHandler, JWTHandler
 from Settings import *
 from typing import Any
-from flask import jsonify, Response, session
+from flask import jsonify, Response
 
 
 
 @app.route("/api/researchers/login", methods=["POST"])
-def login():
+def loginResearcher():
 
     json: dict[str, Any] = getRequestJson({"username": str, "password": str}) 
 
     if "error" in json:
         return {"error": "Missing parameter in login request, ensure 'username' and 'password' parameters exist."}, 400
 
-    result: dict[str, str] = DBHandler.login(json["username"], json["password"])
+    result: dict[str, str] = DBHandler.loginResearcher(json["username"], json["password"])
 
     if "error" in result:
         return {"error": "Error during login, are your details correct?"}, 400
 
     sessionID, token = JWTHandler.generateSessionJWT()
-    session[sessionID] = {"type": result["type"], "name": result["name"]}
+    sessions[sessionID] = {"type": result["type"], "name": result["name"]}
     if result["type"] == "researcher":
         sessions[sessionID]["currentProject"] = ""
 

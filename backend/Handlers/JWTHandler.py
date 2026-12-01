@@ -1,14 +1,14 @@
 import jwt
 from uuid import UUID, uuid4
-from ..app import signingKey
+from App import signingKey
 
 
 
 
 
-def generateSessionJWT() -> tuple[UUID, str]:
+def generateSessionJWT() -> tuple[str, str]:
 
-    sessionID: UUID = uuid4()
+    sessionID: str = str(uuid4())
 
     claims = {
         "sessionID": sessionID
