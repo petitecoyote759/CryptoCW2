@@ -1,12 +1,12 @@
 from ..app import app, getRequestJson
-from ..Handlers import DBHandler
+from ..Handlers import DBHandler, JWTHandler
 from ..Settings import *
 from typing import Any
-from flask import jsonify, Response
+from flask import jsonify, Response, session
 
 
 
-@app.route("/api/researchers/login", methods=["POST"]):
+@app.route("/api/researchers/login", methods=["POST"])
 def login():
 
     json: dict[str, Any] = getRequestJson({"username": str, "password": str}) 
@@ -19,12 +19,17 @@ def login():
     if "error" in result:
         return {"error": "Error during login, are your details correct?"}, 400
 
+    sessionID, token = JWTHandler.generateSessionJWT()
+    session[sessionID] = {"type": result["type"], "name": result["name"]}
+    if result["type"] == "researcher":
+        session[sessionID]["currentProject"] = ""
+
     # Add cookie containing session id and make session for user    
     response: Response = jsonify({"success": "successfully logged in."})
 
     response.set_cookie(
         key="session_token",
-        value="", # SID
+        value=token, # SID
         httponly=True,
         secure=True,
         samesite="Lax",
