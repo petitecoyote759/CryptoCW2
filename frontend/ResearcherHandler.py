@@ -22,11 +22,28 @@ def setProject(command: str):
     currentProject = project;
 
 
-getProjects = lambda i : getPrettyListString(APIHandler.getResearcherProjects())
+def getProjects(_): 
+    return getPrettyListString(APIHandler.getResearcherProjects())
+
+
+def getHelpString(_):
+    output: str = ""
+
+    currentCommand: None | function = None
+    for key in commands:
+        if currentCommand != commands[key]:
+            currentCommand = commands[key]
+            output += f"\n[{currentCommand.__name__}]\n"
+        output += f"{key}\n"
+
+    return output
 
 
 
 commands = {
+    "help": getHelpString,
+
+
     "login": quickLogin,
 
 
