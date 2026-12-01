@@ -136,6 +136,10 @@ def HandleInput():
     while True:
         command: str = input(f"{CYAN}{currentProject}{WHITE}|{GREEN}{currentPath}{END_COLOUR}> ")
         keyword = command.split(' ')[0]
+        if currentProject == "":
+            if keyword not in {"select", "set", "use", "show", "projects", "help", "login"}:
+                print("Select a project (help for more info)")
+                continue
         if keyword in commands:
             result = commands[keyword](command)
             if result != None:
