@@ -1,0 +1,15 @@
+server side session management with http only secure cookies to store session id
+
+Use https to stop man in the middle, use argon2 for hashing
+
+use https/tls to transfer files and stuff, how keep safe in storage?
+encrypt with secrets manager keys? yeah that works
+
+Have file hashes for every file for integrity checks
+
+allow for project managers to sign files to verify authenticity and origin
+
+Role based permissions with minimum required perms
+
+Manage keys securely? every 365 days cycle keys, unencrypt everything and reencrypt everything with new keys? could be very heafty on the server, store 3 keys in a cycle, every time a new key is added search for the 'key=A' thing and decrypt then reencrypt with new key, so actually using 3 different keys.  
+

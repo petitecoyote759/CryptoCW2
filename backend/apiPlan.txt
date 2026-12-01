@@ -1,0 +1,24 @@
+Options for users:
+
+login                               /api/login   (post)
+logout                              /api/logout   (post)
+change password                     /api/change-password   (put)
+Researchers:
+	list projects               /api/researchers/projects   (get)
+	open project                /api/researchers/project/<uuid:puid>   (post)
+	upload files                /api/researchers/upload   (post)
+	download files              /api/researchers/download   (get)
+	request project access      /api/researchers/request-access   (post)
+	verify signature            /api/researchers/verify   (get)
+	request signature           /api/researchers/request-signature   (post)
+
+Project Leaders:
+	apply signature             /api/leaders/sign   (post)
+	manage project access       /api/leaders/project/<uuid:puid>/manage-access   (put)
+	
+System Admin:
+	Get info                    /api/admin/info   (get)
+	run commands (manage users, manage system)    /api/admin/run-command   (post)
+	revoke sessions             /api/admin/revoke/<uuid:sid>   (post)
+	(unsafe) run queries        /api/admin/query   (post)
+	
