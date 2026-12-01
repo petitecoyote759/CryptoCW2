@@ -34,6 +34,7 @@ signingKey: str = getEnvItem("signing_key", keys)
 
 
 
+sessions: dict[str, dict[str, str]] = {}    
 
 
     
