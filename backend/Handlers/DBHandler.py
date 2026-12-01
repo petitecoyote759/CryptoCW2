@@ -2,6 +2,11 @@ from pathlib import Path
 from configparser import ConfigParser
 import psycopg2
 from psycopg2.extensions import connection, cursor
+from typing import Any
+from . import HashHandler
+
+
+
 
 
 def loadConfig():
@@ -70,6 +75,18 @@ class Database:
 
 
 
+    def executeQuery(self, query: str, values: Any) -> int:
+
+        try:
+            self.cur.execute(query, values)
+        except Exception as e:
+            print(f"Error raised in query: '{query}', \nException:'{e}'")
+            return -1
+
+        return self.cur.rowcount
+
+
+
 
 
 database: Database = Database()
@@ -81,8 +98,33 @@ database: Database = Database()
 
 
 def loginResearcher(username: str, password: str) -> dict[str, str]:
+
+    database.executeQuery("""
+    SELECT researcher_uid, password_hash
+    FROM public.researchers
+    WHERE name = %s
+    """, (username,))
+
+    result = database.cur.fetchone()
+
+    if (result == None):
+        return {"error": "user not found"}
+
+    if HashHandler.verifyHash(password, result[1]) == False:
+        return {"error": "password incorrect"}
+
+
     return {
-        "success!": "You are logged in",
+        "success": "Users credentials were correct.",
         "type": "researcher",
         "name": username,
+        "UUID": result[0]
         }
+
+
+
+
+
+def getResearcherProjects(uuid: str):
+
+    return {"projects": ["blah", "blah2"]}

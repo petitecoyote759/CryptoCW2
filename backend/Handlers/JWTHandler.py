@@ -27,13 +27,13 @@ def generateSessionJWT() -> tuple[str, str]:
 def getSessionID(token: str) -> dict[str, str]:
 
     try:
-        return {"sessionID": jwt.decode(token, options={"verify_signature": False}, algorithms="HS256")["sessionID"]}
+        return jwt.decode(token, options={"verify_signature": False}, algorithms="HS256")["sessionID"]
     except:
         return {"error": "failed JWT decode"}
 
 
 def JWTIsValid(token: str) -> dict[str, Any]:
     try: 
-        return {"sessionID": jwt.decode(token, signingKey, algorithms="HS256")}
+        return jwt.decode(token, signingKey, algorithms="HS256")
     except:
         return {"error": "not valid"}
