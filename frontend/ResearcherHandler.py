@@ -4,7 +4,18 @@ import os
 import pathlib
 
 
-def quickLogin():
+
+CYAN = "\033[36m"
+GREEN = "\033[32m"
+WHITE = "\033[37m"
+END_COLOUR = "\033[0m"
+
+
+
+
+
+
+def quickLogin(_ = ""):
     APIHandler.loginResearcher("username", "pass123")
 
 
@@ -51,16 +62,42 @@ def uploadFile(command: str):
 
 def changeDirectory(command: str):
     global currentPath
-    newPath = '\\ '.join(command.split(' ')[1:])
-    currentPath = os.path.normpath(os.path.join(os.sep, currentPath, newPath))
-    currentPath = currentPath.lstrip(os.sep)
+    targetPath = ' '.join(command.split(' ')[1:])
+    targetPath = os.path.normpath(os.path.join(currentPath, targetPath))
+
+    if targetPath == ".":
+        currentPath = ""
+        return
+
+    contents = APIHandler.listProjectDirectory(currentProject, "", True)
+
+    entry = next(
+        (item for item in contents if os.path.normpath(item[0]) == targetPath),
+        None
+    )
+
+    if entry is None:
+        print("Directory does not exist.")
+        return
+    if entry[1] != "directory":
+        print("Target is a file, not a directory.")
+        return
+
+    currentPath = targetPath
 
 
 def listDirectory(command: str):
     result = APIHandler.listProjectDirectory(currentProject, currentPath)
     if result == None:
         return
-    return getPrettyListString(result)
+    return getPrettyDirectoryString(result)
+
+def getPrettyDirectoryString(content: list[tuple[str, str]]):
+    # Uses ANSI escape codes for colours
+    
+    return '    '.join(
+        #  ANSI  # V Cyan if directory, if file white V      name   closing info
+        [f"\033[{"36" if item[1] == "directory" else "37"}m{item[0]}\033[0m" for item in content])
 
 
 
@@ -93,7 +130,7 @@ commands = {
 def HandleInput():
 
     while True:
-        command: str = input(f"{currentProject}|{currentPath}> ")
+        command: str = input(f"{CYAN}{currentProject}{WHITE}|{GREEN}{currentPath}{END_COLOUR}> ")
         keyword = command.split(' ')[0]
         if keyword in commands:
             result = commands[keyword](command)

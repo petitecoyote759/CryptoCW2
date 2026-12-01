@@ -165,18 +165,30 @@ def listProjectFiles(projectName: str, currentPath: str, recursive: bool = False
 
     paths = [file[0] for file in database.cur.fetchall()]
 
-    contents = set()
+    contents = {}
 
     for path in paths:
         relative = os.path.relpath(path, currentPath)
 
-        if relative == "." or relative.startswith(".."):
+        if relative == "." or relative.startswith(".." + os.sep):
             continue
 
-        start = relative.split(os.sep)[0]
-        contents.add(start)
+        parts = relative.split(os.sep)
 
-    return sorted(contents)
+        if recursive:
+            for i in range(len(parts)):
+                name = os.path.join(*parts[:i + 1])
+                isDirectory = i < len(parts) - 1
+
+                contents[name] = isDirectory
+        else:
+            name = parts[0]
+            isDirectory = len(parts) > 1
+            contents[name] = isDirectory
+
+    return sorted([
+        (name, "directory" if isDirectory else "file") 
+        for name, isDirectory in contents.items()])
 
 
 

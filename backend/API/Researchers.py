@@ -105,6 +105,7 @@ def uploadProjectFile(project: str):
     if file.filename == '' or file.filename == None:
         return {"error": "No file selected"}, 400
 
+    path = request.form.get("path")
     filename = secure_filename(file.filename)
 
     fileData = file.read()
@@ -119,7 +120,7 @@ def uploadProjectFile(project: str):
         return {"error": "Integrity check failed."}, 400
 
 
-    DBHandler.saveFile(project, filename, fileData, actualHash)
+    DBHandler.saveFile(project, path, fileData, actualHash)
 
 
     return {"success": f"File {filename} saved."}

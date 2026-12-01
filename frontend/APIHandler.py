@@ -65,7 +65,7 @@ def uploadProjectFile(project: str, path: str):
         response = session.post(
             f"{url}/api/researchers/project/{project}",
             files={"file": file},
-            data={"hash": fileHash},
+            data={"hash": fileHash, "path": path},
             headers=headers
             )
     return response, response.text
