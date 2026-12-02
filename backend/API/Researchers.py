@@ -1,4 +1,4 @@
-from App import app, getRequestJson, sessions
+from App import app, getRequestJson, sessions, currentEncryptionKey, encryptionKeys
 from ConsoleHandler import sessionLock, latestSession
 from Handlers import DBHandler, JWTHandler
 from Settings import *
@@ -106,6 +106,10 @@ def uploadProjectFile(project: str):
         return {"error": "No file selected"}, 400
 
     path = request.form.get("path")
+    if path == None:
+        return {"error": "Missing 'path' parameter"}
+    path = path.replace('/', '\\')
+
     filename = secure_filename(file.filename)
 
     fileData = file.read()
@@ -120,10 +124,73 @@ def uploadProjectFile(project: str):
         return {"error": "Integrity check failed."}, 400
 
 
-    DBHandler.saveFile(project, path, fileData, actualHash)
+    DBHandler.saveFile(project, path, fileData, actualHash, encryptionKeys[currentEncryptionKey], currentEncryptionKey)
 
 
     return {"success": f"File {filename} saved."}
+
+
+
+
+
+
+
+
+
+
+@app.route("/api/researchers/project/<project>", methods=["GET"])
+def downloadProjectFile(project: str):
+    token = request.cookies.get("session_token")
+
+    if token == None:
+        return 'Not Logged In', 400
+
+    result = JWTHandler.JWTIsValid(token)
+    if "error" in result:
+        return 'JWT Not Valid', 401
+
+    sessionID = result["sessionID"]
+    sessionData = sessions.get(sessionID)
+    if sessionData == None:
+        return {"error": "Invalid session ID, please log in again."}, 400
+
+    
+    errorResponse = {"error": "Access Denied or project does not exist"}, 401
+
+    if DBHandler.researcherCanAccessProject(sessionData["UUID"], project) == False:
+        return errorResponse
+
+
+
+
+
+    
+
+    path = request.args.get('path')
+    if path == None:
+        return {"error": "Missing 'path' parameter"}
+    path = path.replace('/', '\\')
+
+
+    result = DBHandler.fetchFile(project, path, encryptionKeys)
+    if "error" in result:
+        return {"error": "File does not exist"}
+
+    response = {}
+    if "warning" in result:
+        response["warning"] = "File integrity check failed, it may have been modified."
+
+    response["file"] = {
+        "data": result[0].decode('utf-8'),
+        "signature": result[1],
+        "hash": result[2]
+    }
+    return response
+
+
+
+
+
 
 
 

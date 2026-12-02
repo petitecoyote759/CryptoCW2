@@ -198,12 +198,19 @@ def listProjectFiles(projectName: str, currentPath: str, recursive: bool = False
 
 
 
-def saveFile(project, name, bytes, hash):
+def saveFile(project, name, bytes, hash, encryptionKey: str, keyVersion: int):
+
+    encryptor = AESGCM(base64.b64decode(encryptionKey))
+
+    nonce = os.urandom(12)
+
+    encryptedBytes = encryptor.encrypt(nonce, bytes, None)
+
 
     database.executeQuery("""
-    INSERT INTO public.project_items (project_name, item_path, data, hash)
-    VALUES (%s, %s, %s, %s);
-    """, (project, name, bytes, hash))
+    INSERT INTO public.project_items (project_name, item_path, data, hash, key_version, nonce)
+    VALUES (%s, %s, %s, %s, %s, %s);
+    """, (project, name, encryptedBytes, hash, keyVersion, nonce))
 
     database.conn.commit()
 
