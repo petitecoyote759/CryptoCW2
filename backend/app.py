@@ -1,6 +1,6 @@
 from flask import Flask, request, session
 from flask_cors import CORS
-import os, json
+import os, json, base64
 from pathlib import Path
 from typing import Any
 from flask_wtf.csrf import CSRFProtect
@@ -28,6 +28,33 @@ if 'Keys' not in parser:
 keys = parser['Keys']
 signingKey: str = getEnvItem("signing_key", keys)
 
+encryptionKey0: str = getEnvItem("encryption_key0", keys)
+encryptionKey1: str = getEnvItem("encryption_key1", keys)
+encryptionKey2: str = getEnvItem("encryption_key2", keys)
+encryptionKeys = [encryptionKey0, encryptionKey1, encryptionKey2]
+
+
+
+def saveEnv():
+    
+    parser["Keys"]["encryption_key0"] = encryptionKeys[0]
+    parser["Keys"]["encryption_key1"] = encryptionKeys[1]
+    parser["Keys"]["encryption_key2"] = encryptionKeys[2]
+
+    with open(Path(__file__).parent / ".env", "w") as configFile:
+        parser.write(configFile)
+
+
+
+
+
+for i in range(len(encryptionKeys)):
+    print(encryptionKeys[i])
+    if encryptionKeys[i] in {"\"\"", ""}:
+        encryptionKeys[i] = base64.b64encode(os.urandom(32)).decode('utf-8') 
+        saveEnv()
+
+currentEncryptionKey: int = int(getEnvItem("current_encryption_key", keys))
 
 
 
