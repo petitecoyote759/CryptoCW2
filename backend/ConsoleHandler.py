@@ -1,5 +1,5 @@
 import threading
-
+import KeyHandler
 
 latestSession = {} # used for console
 sessionLock = threading.Lock()
@@ -17,6 +17,10 @@ def handleConsole():
 
         elif loweredCommand in {"session", "sessions"}:
             print(f"Sessions:\n{latestSession}")
+
+        elif loweredCommand in {"cycle"}:
+            print(f"Beginning Cycle...")
+            KeyHandler.cycleKeys()
 
 
         else:

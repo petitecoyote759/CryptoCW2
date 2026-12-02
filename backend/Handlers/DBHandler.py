@@ -1,9 +1,11 @@
 from pathlib import Path
 from configparser import ConfigParser
-import psycopg2, os
+import psycopg2, os, base64
 from psycopg2.extensions import connection, cursor
 from typing import Any
 from . import HashHandler
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import hashlib, hmac
 
 
 
@@ -205,4 +207,101 @@ def saveFile(project, name, bytes, hash):
 
     database.conn.commit()
 
-    print(f"Saving file in project {project}, path = {name}, and a bunch of bytes.")
+
+
+def fetchFile(project: str, path: str, encryptionKeys: list[str]) -> dict[str, str] | tuple[bytes, str, str]:
+
+    print(f"Checking for {project} and {path}")
+    database.executeQuery("""
+    SELECT hash, signature, data, key_version, nonce
+    FROM public.project_items
+    WHERE project_name = %s AND item_path = %s
+    """, (project, path))
+
+    result = database.cur.fetchone()
+    if result == None:
+        return {"error": "File Not Found"}
+
+    hash = result[0]
+    signature = result[1]
+    encryptedData = result[2]
+    keyVersion = result[3]
+    nonce = result[4]
+
+    encryptor = AESGCM(base64.b64decode(encryptionKeys[keyVersion]))
+    data = encryptor.decrypt(nonce, encryptedData, None)
+
+    
+    actualHash = hashlib.sha256(data).hexdigest()
+
+    if not hmac.compare_digest(actualHash.lower(), hash.lower()):
+        return {"warning": "Integrity check failed."}
+
+    return (data, signature, hash)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def cycleKey(keyVersion: int, oldKey: str, newKey: str):
+
+    oldEncryptor = AESGCM(base64.b64decode(oldKey))
+    newEncryptor = AESGCM(base64.b64decode(newKey))
+
+
+    # leaders keys
+
+    
+    
+    # files
+
+    database.executeQuery("""
+    SELECT project_name, item_path, data, nonce
+    FROM public.project_items 
+    WHERE key_version = %s
+    """, (keyVersion,))
+
+    files = database.cur.fetchall()
+
+    for project, path, encyptedData, nonce in files:
+
+        encyptedData = bytes(encyptedData)
+
+        plaintextData = oldEncryptor.decrypt(nonce, encyptedData, None)
+
+        newNonce = os.urandom(12)
+
+        newEncryptedData = newEncryptor.encrypt(newNonce, plaintextData, None)
+
+        database.executeQuery("""
+        UPDATE public.project_items
+        SET data = %s,
+            nonce = %s
+        WHERE project_name = %s
+        AND item_path = %s
+        """, (newEncryptedData, newNonce, project, path))
+
+        print(f"Re-encrypted {project}|{path}")
+
+    database.conn.commit()
+
+    print("Completed key rotation")
+
