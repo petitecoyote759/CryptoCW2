@@ -59,6 +59,16 @@ def uploadFile(command: str):
 
     return APIHandler.uploadProjectFile(currentProject, path)
 
+def downloadFile(command: str):
+    path = '\\ '.join(command.split(' ')[1:])
+    path = str(pathlib.Path(currentPath) / path)
+
+    return APIHandler.downloadFile(currentProject, path)
+
+
+
+
+
 
 def changeDirectory(command: str):
     global currentPath
@@ -107,6 +117,7 @@ def getPrettyDirectoryString(content: list[tuple[str, str]]):
 
 
 
+
 commands = {
     "help": getHelpString,
 
@@ -128,6 +139,9 @@ commands = {
     "cd": changeDirectory,
 
     "ls": listDirectory,
+
+    "download": downloadFile,
+    "down": downloadFile,
 }
 
 

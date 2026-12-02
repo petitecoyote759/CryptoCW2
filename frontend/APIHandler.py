@@ -1,6 +1,8 @@
 import requests
 from urllib.parse import quote
-import hashlib
+import hashlib, hmac
+import pathlib
+import os
 
 
 url = "http://127.0.0.1:5000"
@@ -92,3 +94,43 @@ def listProjectDirectory(project: str, path: str, recursive: bool = False):
         print(f"Error during getting directory : {json["error"]}")
 
     return json['directories']
+
+
+
+
+
+def downloadFile(project: str, path: str):
+    headers = {
+        "X-CSRFToken": csrf_token
+    }
+
+    response = session.get(
+        f"{url}/api/researchers/project/{project}",
+        headers=headers,
+        params={"path": path}
+        )
+
+    json = response.json()
+
+    if "error" in json:
+        print(f"Error: {json["error"]}")
+        return
+
+    if "warning" in json:
+        print(f"Warning: {json["warning"]}")
+
+
+    actualHash = hashlib.sha256(json["file"]["data"]).hexdigest()
+
+    expectedHash = json["file"]["hash"]
+
+    if not hmac.compare_digest(actualHash.lower(), expectedHash.lower()):
+        print(path, f"Integriy check on file '{path}' failed! It may have been tampered with.")
+
+
+
+    targetPath = pathlib.Path(os.getcwd()) / "projects" / project / path
+    targetPath.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(targetPath, "wb") as file:
+        file.write(json["file"]["data"].encode())
