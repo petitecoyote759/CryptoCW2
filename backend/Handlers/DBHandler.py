@@ -6,6 +6,7 @@ from typing import Any
 from . import HashHandler
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import hashlib, hmac
+import re
 
 
 
@@ -165,7 +166,7 @@ def listProjectFiles(projectName: str, currentPath: str, recursive: bool = False
     WHERE project_name = %s;
     """, (projectName,))
 
-    paths = [file[0] for file in database.cur.fetchall()]
+    paths = [file[0].replace("/" if os.sep == "\\" else "\\", os.sep) for file in database.cur.fetchall()]
 
     contents = {}
 
