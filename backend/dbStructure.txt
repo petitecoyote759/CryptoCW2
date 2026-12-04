@@ -47,6 +47,8 @@ Table project_items {
   data bytea [not null]
   hash varchar [not null]
   signature varchar
+  key_version integer [not null]
+  nonce bytea [not null]
 
   indexes {
     (project_name, item_path) [pk]
