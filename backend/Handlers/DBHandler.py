@@ -312,3 +312,39 @@ def cycleKey(keyVersion: int, oldKey: str, newKey: str):
 
     print("Completed key rotation")
 
+
+
+
+
+
+
+
+
+def getSignatureCheck(project: str, path: str):
+
+    database.executeQuery("""
+    SELECT 
+        pi.signature
+        pi.data
+        pl.name AS leader_name
+    FROM project_items pi
+
+    JOIN projects p
+        ON pi.project_name = p.name
+    JOIN project_leaders pl
+        ON p.owner_uid = pl.leader_uid
+
+    WHERE pi.project_name = %s 
+    AND pi.item_path = %s;
+    """, (project, path))
+
+    result = database.cur.fetchone()
+
+    if result == None:
+        return {"error": "No such file found."}
+
+    signature = result[0]
+    data = result[1]
+    name = result[2]
+
+    return {"signature": signature, "data": data, "name": name}

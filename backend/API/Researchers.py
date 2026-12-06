@@ -229,3 +229,51 @@ def listProjectDirectory(project: str):
     files = DBHandler.listProjectFiles(project, json["path"], json["recursive"])
 
     return {"directories": files}, 200
+
+
+
+
+
+
+
+
+
+
+
+
+
+@app.route("/api/researchers/project/<project>/checksignature", methods=["GET"])
+def getSignatureCheck(project: str):
+    token = request.cookies.get("session_token")
+
+    if token == None:
+        return 'Not Logged In', 400
+
+    result = JWTHandler.JWTIsValid(token)
+    if "error" in result:
+        return 'JWT Not Valid', 401
+
+    sessionID = result["sessionID"]
+    sessionData = sessions.get(sessionID)
+    if sessionData == None:
+        return {"error": "Invalid session ID, please log in again."}, 400
+
+
+
+    json = getRequestJson({"path": str})
+    if "error" in json:
+        return {"error": "Missing 'path' or 'recursive' in json body."}, 400
+
+
+    errorResponse = {"error": "Access Denied or project does not exist"}, 401
+
+    if DBHandler.researcherCanAccessProject(sessionData["UUID"], project) == False:
+        return errorResponse
+
+
+    files = DBHandler.getSignatureCheck(project, json["path"])
+
+    if "error" in files:
+        return {"error": "file not found"}
+
+    return files  #{"signature": signature, "data": data, "name": name}

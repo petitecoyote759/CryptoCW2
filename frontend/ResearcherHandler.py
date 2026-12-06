@@ -118,6 +118,23 @@ def getPrettyDirectoryString(content: list[tuple[str, str]]):
 
 
 
+def checkSig(command: str):
+    targetPath = ' '.join(command.split(' ')[1:])
+    targetPath = os.path.normpath(os.path.join(currentPath, targetPath))
+    APIHandler.requestSigCheck(currentProject, targetPath)
+
+def requestSig(command: str):
+    targetPath = ' '.join(command.split(' ')[1:])
+    targetPath = os.path.normpath(os.path.join(currentPath, targetPath))
+
+def requestAccess(command: str):
+    targetProject = ' '.join(command.split(' ')[1:])
+    targetPath = os.path.normpath(os.path.join(currentPath, targetPath))
+
+
+
+
+
 commands = {
     "help": getHelpString,
 

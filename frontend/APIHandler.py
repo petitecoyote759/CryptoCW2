@@ -120,7 +120,7 @@ def downloadFile(project: str, path: str):
         print(f"Warning: {json["warning"]}")
 
 
-    actualHash = hashlib.sha256(json["file"]["data"]).hexdigest()
+    actualHash = hashlib.sha256(json["file"]["data"].encode()).hexdigest()
 
     expectedHash = json["file"]["hash"]
 
@@ -134,3 +134,31 @@ def downloadFile(project: str, path: str):
 
     with open(targetPath, "wb") as file:
         file.write(json["file"]["data"].encode())
+
+    if json["file"]["signature"] != None:
+        with open(f"{targetPath}.sig", "wb") as file:
+            file.write(json["file"]["signature"].encode())
+
+
+
+
+
+
+
+def requestSigCheck(project: str, path: str):
+    headers = {
+        "X-CSRFToken": csrf_token
+    }
+
+    response = session.get(
+        f"{url}/api/researchers/project/{project}/checksignature", 
+        headers=headers, 
+        json={"path": path}
+        )
+
+    json = response.json()
+
+    if "error" in json:
+        print(f"Error during getting signature : {json["error"]}")
+
+    return json['result']
