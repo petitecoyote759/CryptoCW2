@@ -36,6 +36,8 @@ CREATE TABLE "project_items" (
   "data" bytea NOT NULL,
   "hash" varchar NOT NULL,
   "signature" varchar,
+  "key_version" integer NOT NULL,
+  "nonce" bytea NOT NULL,
   PRIMARY KEY ("project_name", "item_path")
 );
 
