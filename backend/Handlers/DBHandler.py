@@ -121,7 +121,7 @@ class Database:
 
 
 
-    def select(self, query: str, args: tuple[Any, ...]):
+    def select(self, query: str, args: tuple[Any, ...]) -> None | list[tuple[Any, ...]]:
         """
         Selects a single row of data with the given query, requires 'entry_hash' to be last in SELECT.
         """
@@ -130,18 +130,19 @@ class Database:
         if result == -1:
             return None
     
-        data = database.fetchone()
+        data = database.fetchall()
         if data == None:
             return None
-    
-        storedHash = data[-1]
-        actualHash = database.generateHash(data[:-1])
-    
-        if storedHash != actualHash:
-            print(f">>>ERROR: DATABASE WAS MODIFIED BY AN UNAUTHORISED USER<<<")
-            raise Exception(f"Database was modified in some unauthorised way, noticed on query: '{query}' with args: '{args}'")
+        
+        for row in data:
+            storedHash = row[-1]
+            actualHash = database.generateHash(row[:-1])
+        
+            if storedHash != actualHash:
+                print(f">>>ERROR: DATABASE WAS MODIFIED BY AN UNAUTHORISED USER<<<")
+                raise Exception(f"Database was modified in some unauthorised way, noticed on query: '{query}' with args: '{args}' in row '{row}'")
 
-        return data[:-1]
+        return data
 
 
 database: Database = Database()
@@ -152,26 +153,63 @@ database: Database = Database()
 
 
 
+
+
+
+
+
+
+
+
 def login(username: str, passwordHash: str) -> bool:
 
     result = database.select("""
-    SELECT id, username, password_hash, status, entry_hash FROM public.users
+    SELECT username, password_hash, status, entry_hash FROM public.users
     WHERE username = %s
     """, (username,))
 
-    if result == None:
+    if result == None or len(result) != 1:
         return False
 
-    savedHash = result[2]
+    data = result[0]
+
+    savedHash = data[1]
     actualHash = HashHandler.generateHash(passwordHash)
 
     if savedHash != actualHash:
         return False
 
-    status = result[3] # Account closure check
+    status = data[2] # Account closure check
     if status == Settings.closedAccountString:
         return False
 
     return True
+
+
+
+
+def getUserProjects(username: str) -> list[str] | None:
+
+    result = database.select("""
+    SELECT project_id, username, role, entry_hash FROM public.project_members
+    WHERE username = %s
+    """, (username,))
+
+    if result == None:
+        return None
+
+    projects = result
+    projectIds = [project[0] for project in projects]
+
+    result = database.select("""
+    SELECT id, name, entry_hash FROM public.projects
+    WHERE id = Any(%s)
+    """, (projectIds,))
+
+    if result == None:
+        return None
+
+    return [item[1] for item in result]
+
 
     
