@@ -1,6 +1,6 @@
 from flask import Flask, request, session
 from flask_cors import CORS
-import os, json, base64
+import os, json, base64, hashlib
 from pathlib import Path
 from typing import Any
 from flask_wtf.csrf import CSRFProtect
@@ -97,6 +97,26 @@ def getRequestJson(required: dict[str, type], soft: bool = False) -> dict[str, A
         values[key] = value
 
     return values
+
+
+
+
+
+
+def addResponseHash(data: dict[str, Any]):
+    """Adds a hash to the response for integrity checks"""
+    hash = hashlib.sha256(json.dumps(
+        data, 
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str
+        ).encode()).hexdigest
+    data["ResponseIntegrityHash"] = hash
+    
+    return data
+
+
+
 
 
 
