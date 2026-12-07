@@ -36,4 +36,4 @@ def JWTIsValid(token: str) -> dict[str, Any]:
     try: 
         return jwt.decode(token, signingKey, algorithms="HS256")
     except:
-        return {"error": "not valid"}
+        return {"error": "JWT was not valid"}
