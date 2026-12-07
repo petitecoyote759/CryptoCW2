@@ -1,7 +1,7 @@
-from App import app, getRequestJson, sessions
+from App import app, getRequestJson, sessions, addResponseHash
 from ConsoleHandler import sessionLock, latestSession
 from typing import Any
-from ..Handlers import DBHandler, JWTHandler
+from ..Handlers import DBHandler, SessionHandler
 from flask import Response, jsonify
 import Settings
 
@@ -21,8 +21,7 @@ def login():
         return {"error": "Login Failed."}
 
     # Create session
-    sessionID, token = JWTHandler.generateSessionJWT()
-    sessions[sessionID] = {"name": json["username"]}
+    token: str = SessionHandler.createSession(json["username"])
 
     # For console
     with sessionLock:
