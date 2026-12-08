@@ -213,3 +213,68 @@ def getUserProjects(username: str) -> list[str] | None:
 
 
     
+
+
+
+
+def listProjectFiles(project: str) -> list[list[str]] | None:
+
+    result = database.select("""
+    SELECT * FROM public.project_folders
+    WHERE project_id = %s
+    """, (project,))
+
+    if result == None:
+        return None
+
+    folders = result
+    
+    layers: list[list[str]] = []
+
+    currentLayer: int = -1
+
+    while len(folders) > 0:
+        currentLayer += 1
+        layers.append([])
+
+        foldersToRemove = []
+        for folder in folders:
+
+            if currentLayer == 0 and folder[3] == None or \
+                folder[3] in layers[currentLayer - 1]:
+
+                layers[currentLayer].append(folder)
+                foldersToRemove.append(folder)
+
+        for folder in foldersToRemove:
+            folders.remove(folder)
+
+    layers.append([]) # Add the layer for the folders in the layer above
+
+
+
+
+    result = database.select("""
+    SELECT * FROM public.project_files
+    WHERE project_id = %s
+    """, (project,))
+
+    if result == None:
+        return None
+    
+    files = result
+
+    for file in files:
+        parentFolder = file[3]
+        for i in range(len(layers)):
+            layer = layers[i]
+            if parentFolder in layer:
+                layers[i + 1].append(file)
+                break
+
+    return layers
+
+
+    
+
+                
