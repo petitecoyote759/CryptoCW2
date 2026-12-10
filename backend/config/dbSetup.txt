@@ -1,50 +1,75 @@
-CREATE TABLE "researchers" (
-  "researcher_uid" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
-  "name" varchar NOT NULL,
-  "password_hash" varchar NOT NULL
-);
-
-CREATE TABLE "project_leaders" (
-  "leader_uid" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
-  "name" varchar NOT NULL,
-  "encryption_key_version" integer NOT NULL DEFAULT 0,
+CREATE TABLE "users" (
+  "username" varchar PRIMARY KEY,
   "password_hash" varchar NOT NULL,
-  "private_key" varchar NOT NULL,
-  "public_key" varchar NOT NULL
+  "status" varchar NOT NULL,
+  "entry_hash" varchar NOT NULL
 );
 
-CREATE TABLE "system_administrators" (
-  "admin_uid" uuid PRIMARY KEY,
-  "name" varchar NOT NULL,
-  "password_hash" varchar NOT NULL
+CREATE TABLE "roles" (
+  "username" varchar NOT NULL,
+  "role" varchar NOT NULL,
+  "entry_hash" varchar NOT NULL,
+  PRIMARY KEY ("username", "role")
 );
 
 CREATE TABLE "projects" (
-  "name" varchar PRIMARY KEY,
-  "owner_uid" uuid NOT NULL
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
+  "name" varchar UNIQUE NOT NULL,
+  "entry_hash" varchar NOT NULL
 );
 
-CREATE TABLE "project_permissions" (
-  "project_name" varchar,
-  "researcher_uid" uuid,
-  PRIMARY KEY ("project_name", "researcher_uid")
+CREATE TABLE "project_members" (
+  "project_id" uuid,
+  "username" varchar,
+  "role" varchar NOT NULL,
+  "entry_hash" varchar NOT NULL,
+  PRIMARY KEY ("project_id", "username")
 );
 
-CREATE TABLE "project_items" (
-  "project_name" varchar NOT NULL,
-  "item_path" varchar NOT NULL,
-  "data" bytea NOT NULL,
-  "hash" varchar NOT NULL,
+CREATE TABLE "project_folders" (
+  "id" uuid PRIMARY KEY,
+  "project_id" uuid NOT NULL,
+  "name" text NOT NULL,
+  "parent_id" uuid,
+  "entry_hash" varchar NOT NULL
+);
+
+CREATE TABLE "project_files" (
+  "id" uuid PRIMARY KEY,
+  "project_id" uuid NOT NULL,
+  "folder_id" uuid,
+  "name" text NOT NULL,
+  "file_hash" varchar NOT NULL,
   "signature" varchar,
-  "key_version" integer NOT NULL,
-  "nonce" bytea NOT NULL,
-  PRIMARY KEY ("project_name", "item_path")
+  "signer_id" uuid,
+  "entry_hash" varchar NOT NULL
 );
 
-ALTER TABLE "projects" ADD FOREIGN KEY ("owner_uid") REFERENCES "project_leaders" ("leader_uid") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE TABLE "project_leaders" (
+  "project_id" uuid,
+  "username" varchar,
+  "entry_hash" varchar NOT NULL,
+  PRIMARY KEY ("username", "project_id")
+);
 
-ALTER TABLE "project_permissions" ADD FOREIGN KEY ("researcher_uid") REFERENCES "researchers" ("researcher_uid") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE UNIQUE INDEX ON "project_folders" ("id", "project_id");
 
-ALTER TABLE "project_permissions" ADD FOREIGN KEY ("project_name") REFERENCES "projects" ("name") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE UNIQUE INDEX ON "project_files" ("id", "project_id");
 
-ALTER TABLE "project_items" ADD FOREIGN KEY ("project_name") REFERENCES "projects" ("name") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "roles" ADD FOREIGN KEY ("username") REFERENCES "users" ("username") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_members" ADD FOREIGN KEY ("username") REFERENCES "users" ("username") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_members" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_folders" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_files" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_folders" ADD FOREIGN KEY ("parent_id") REFERENCES "project_folders" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_files" ADD FOREIGN KEY ("folder_id") REFERENCES "project_folders" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_leaders" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "project_leaders" ADD FOREIGN KEY ("username") REFERENCES "users" ("username") DEFERRABLE INITIALLY IMMEDIATE;
