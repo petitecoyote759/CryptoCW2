@@ -140,6 +140,8 @@ class Database:
         
             if storedHash != actualHash:
                 print(f">>>ERROR: DATABASE WAS MODIFIED BY AN UNAUTHORISED USER<<<")
+                print(f"EXCPECTED: '{storedHash}'")
+                print(f"GOT: '{actualHash}'")
                 raise Exception(f"Database was modified in some unauthorised way, noticed on query: '{query}' with args: '{args}' in row '{row}'")
 
         return data
@@ -220,7 +222,7 @@ def getUserProjects(username: str) -> list[str] | None:
 def listProjectFiles(project: str) -> list[list[str]] | None:
 
     result = database.select("""
-    SELECT * FROM public.project_folders
+    SELECT id, project_id, name, parent_id, entry_hash FROM public.project_folders
     WHERE project_id = %s
     """, (project,))
 
@@ -255,7 +257,7 @@ def listProjectFiles(project: str) -> list[list[str]] | None:
 
 
     result = database.select("""
-    SELECT * FROM public.project_files
+    SELECT id, project_id, folder_id, name, file_hash, signature, signer_id, entry_hash FROM public.project_files
     WHERE project_id = %s
     """, (project,))
 
