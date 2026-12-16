@@ -140,6 +140,8 @@ class Database:
         
             if storedHash != actualHash:
                 print(f">>>ERROR: DATABASE WAS MODIFIED BY AN UNAUTHORISED USER<<<")
+                print(f"EXCPECTED: '{storedHash}'")
+                print(f"GOT: '{actualHash}'")
                 raise Exception(f"Database was modified in some unauthorised way, noticed on query: '{query}' with args: '{args}' in row '{row}'")
 
         return data
@@ -212,6 +214,7 @@ def getUserProjects(username: str) -> list[str] | None:
     return [item[1] for item in result]
 
 
+<<<<<<< HEAD
 
 
 def getUserRoles(username: str):
@@ -239,10 +242,36 @@ def listProjectFiles(project: str) -> list[list[str]] | None:
 
 <<<<<<< HEAD
     return [item[1] for item in result]
+=======
+    folders = result
+    
+    layers: list[list[str]] = []
+
+    currentLayer: int = -1
+
+    while len(folders) > 0:
+        currentLayer += 1
+        layers.append([])
+
+        foldersToRemove = []
+        for folder in folders:
+
+            if currentLayer == 0 and folder[3] == None or \
+                folder[3] in layers[currentLayer - 1]:
+
+                layers[currentLayer].append(folder)
+                foldersToRemove.append(folder)
+
+        for folder in foldersToRemove:
+            folders.remove(folder)
+
+    layers.append([]) # Add the layer for the folders in the layer above
+>>>>>>> 47991cb2e0fd64f4b27ba1094c0d251c389e3e5c
 
 
 
 
+<<<<<<< HEAD
 def createProject(name: str, owner: str):
 
     # if they are a leader
