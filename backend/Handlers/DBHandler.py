@@ -220,10 +220,24 @@ def getUserRoles(username: str):
     SELECT username, role, entry_hash FROM public.roles
     WHERE username = %s
     """, (username,))
+=======
+    
+
+
+
+
+def listProjectFiles(project: str) -> list[list[str]] | None:
+
+    result = database.select("""
+    SELECT id, project_id, name, parent_id, entry_hash FROM public.project_folders
+    WHERE project_id = %s
+    """, (project,))
+>>>>>>> 47991cb2e0fd64f4b27ba1094c0d251c389e3e5c
 
     if result == None:
         return None
 
+<<<<<<< HEAD
     return [item[1] for item in result]
 
 
@@ -240,3 +254,29 @@ def createProject(name: str, owner: str):
 
     """)
     pass
+=======
+    result = database.select("""
+    SELECT id, project_id, folder_id, name, file_hash, signature, signer_id, entry_hash FROM public.project_files
+    WHERE project_id = %s
+    """, (project,))
+
+    if result == None:
+        return None
+    
+    files = result
+
+    for file in files:
+        parentFolder = file[3]
+        for i in range(len(layers)):
+            layer = layers[i]
+            if parentFolder in layer:
+                layers[i + 1].append(file)
+                break
+
+    return layers
+
+
+    
+
+                
+>>>>>>> 47991cb2e0fd64f4b27ba1094c0d251c389e3e5c

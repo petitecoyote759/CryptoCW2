@@ -1,57 +1,85 @@
-// Use DBML to define your database structure
-// Docs: https://dbml.dbdiagram.io/docs
 
 
 
-Table researchers {
-  researcher_uid uuid [primary key, default: `gen_random_uuid()`]
-  name varchar [not null]
+
+Table users {
+  username varchar [pk]
   password_hash varchar [not null]
-}
+  status varchar [not null]
 
-Table project_leaders {
-  leader_uid uuid [primary key, default: `gen_random_uuid()`]
-  name varchar [not null]
-
-  encryption_key_version integer [not null, default: 0]
-  password_hash varchar [not null]
-  private_key varchar [not null]
-
-  public_key varchar [not null]
-}
-
-Table system_administrators {
-  admin_uid uuid [primary key]
-  name varchar [not null]
-  password_hash varchar [not null]
+  entry_hash varchar [not null]
 }
 
 
+Table roles {
+  username varchar [not null]
+  role varchar [not null]
 
+  entry_hash varchar [not null]
+
+  indexes {
+    (username, role) [pk]
+  }
+}
 
 Table projects {
-  name varchar [primary key]
-  owner_uid uuid [not null]
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar [not null, unique]
+
+  entry_hash varchar [not null]
 }
-Table project_permissions {
-  project_name varchar
-  researcher_uid uuid
+
+Table project_members {
+  project_id uuid
+  username varchar
+  role varchar [not null]
+
+  entry_hash varchar [not null]
+
   indexes {
-    (project_name, researcher_uid) [pk]
+    (project_id, username) [pk]
   }
 }
 
-Table project_items {
-  project_name varchar [not null]
-  item_path varchar [not null]
-  data bytea [not null]
-  hash varchar [not null]
+Table project_folders {
+  id uuid [pk]
+  project_id uuid [not null]
+  name text [not null]
+  parent_id uuid
+
+  entry_hash varchar [not null]
+
+  indexes {
+    (id, project_id) [unique]
+  }
+}
+
+Table project_files {
+  id uuid [pk]
+  project_id uuid [not null]
+  folder_id uuid
+  name text [not null]
+  file_hash varchar [not null]
+  
   signature varchar
-  key_version integer [not null]
-  nonce bytea [not null]
+  signer_id uuid
+
+  entry_hash varchar [not null]
 
   indexes {
-    (project_name, item_path) [pk]
+    (id, project_id) [unique]
+  }
+}
+
+
+Table project_leaders {
+  project_id uuid
+  username varchar
+
+  entry_hash varchar [not null]
+
+  indexes {
+    (username, project_id) [pk]
   }
 }
 
@@ -61,7 +89,27 @@ Table project_items {
 
 
 
-ref: project_leaders.leader_uid < projects.owner_uid
-ref: researchers.researcher_uid < project_permissions.researcher_uid
-ref: projects.name < project_permissions.project_name
-ref: projects.name < project_items.project_name
+
+
+
+
+
+
+
+
+
+
+ref: users.username < roles.username
+ref: users.username < project_members.username
+
+ref: projects.id < project_members.project_id
+ref: projects.id < project_folders.project_id
+ref: projects.id < project_files.project_id
+
+ref: project_folders.id ?< project_folders.parent_id
+ref: project_folders.id ?< project_files.folder_id
+
+ref: projects.id < project_leaders.project_id
+ref: users.username < project_leaders.username
+
+
