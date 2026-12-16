@@ -212,4 +212,31 @@ def getUserProjects(username: str) -> list[str] | None:
     return [item[1] for item in result]
 
 
-    
+
+
+def getUserRoles(username: str):
+
+    result = database.select("""
+    SELECT username, role, entry_hash FROM public.roles
+    WHERE username = %s
+    """, (username,))
+
+    if result == None:
+        return None
+
+    return [item[1] for item in result]
+
+
+
+
+def createProject(name: str, owner: str):
+
+    # if they are a leader
+    # if exists already, return no
+    # create
+
+
+    database.executeQuery("""
+
+    """)
+    pass
