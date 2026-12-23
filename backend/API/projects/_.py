@@ -1,21 +1,19 @@
 from App import app, getRequestJson, addResponseHash
 from typing import Any
 from ...Handlers import DBHandler
-from flask import request
+from flask import request, session
 from ...Handlers import SessionHandler
+from ...Decorators.Permissions import requires_perms, Perms
+from ...Decorators import *
 
 
 @app.route("/api/projects", methods=["GET"])
+@requires_perms(Perms.Researcher, Perms.ProjectLeader)
+@requires_session
 def getProjects():
 
-    result, code = SessionHandler.getSessionInfo()
-    if code != 200:
-        return result, code
-
-    username = result["username"]
-
+    username = session["username"]
 
     projects = DBHandler.getUserProjects(username)
 
-
-    return addResponseHash({"projects": projects}), 200
+    return {"projects": projects}, 200
