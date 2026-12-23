@@ -1,11 +1,14 @@
-from App import app, getRequestJson, addResponseHash
+from App import app, getRequestJson, addResponseHash, logger
 from typing import Any
 from ..Handlers import DBHandler
 from flask import request
-from ..Handlers import SessionHandler
+from ..Decorators import *
+from messages import Messages
 
 
 #@app.route("/api/path", methods=[])
+@requires_session
+@requires_perms(Perms.Researcher)
 def example():
 
     # Require parameters
@@ -14,13 +17,9 @@ def example():
         return json, 400
 
 
-    result, code = SessionHandler.getSessionInfo()
-    if code != 200:
-        return result, code
-
 
     # Perform Actions
 
 
 
-    return addResponseHash({}), 200
+    return {}, 200
