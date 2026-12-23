@@ -8,7 +8,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import hashlib, hmac
 import json
 import Settings
+from uuid import UUID
+import logging
 
+logger = logging.getLogger(__name__)
 
 
 
@@ -95,56 +98,8 @@ class Database:
     def fetchone(self) -> tuple[Any, ...] | None:
         return self.cur.fetchone()
     
-    def fetchall(self) -> list[tuple[Any, ...]] | None:
+    def fetchall(self) -> list[tuple[Any, ...]]:
         return self.cur.fetchall()
-
-
-
-
-
-    def generateHash(self, data: tuple[Any, ...]):
-        """
-        Requires exclusion of the original 'entry_hash', can be done via data[:-1] if the hash is the final item in the 'SELECT'.
-        """
-        message = json.dumps( # Makes the output consistent
-            data, 
-            sort_keys=True,
-            separators=(",", ":"),
-            default=str
-            ).encode()
-
-        return hmac.new(
-            "asdawdawd".encode(),
-            message,
-            hashlib.sha256
-        ).hexdigest()
-
-
-
-    def select(self, query: str, args: tuple[Any, ...]) -> None | list[tuple[Any, ...]]:
-        """
-        Selects a single row of data with the given query, requires 'entry_hash' to be last in SELECT.
-        """
-        result = database.executeQuery(query, args)
-    
-        if result == -1:
-            return None
-    
-        data = database.fetchall()
-        if data == None:
-            return None
-        
-        for row in data:
-            storedHash = row[-1]
-            actualHash = database.generateHash(row[:-1])
-        
-            if storedHash != actualHash:
-                print(f">>>ERROR: DATABASE WAS MODIFIED BY AN UNAUTHORISED USER<<<")
-                print(f"EXCPECTED: '{storedHash}'")
-                print(f"GOT: '{actualHash}'")
-                raise Exception(f"Database was modified in some unauthorised way, noticed on query: '{query}' with args: '{args}' in row '{row}'")
-
-        return data
 
 
 database: Database = Database()
@@ -163,149 +118,117 @@ database: Database = Database()
 
 
 
-def login(username: str, passwordHash: str) -> bool:
-
-    result = database.select("""
-    SELECT username, password_hash, status, entry_hash FROM public.users
-    WHERE username = %s
-    """, (username,))
-
-    if result == None or len(result) != 1:
-        return False
-
-    data = result[0]
-
-    savedHash = data[1]
-    actualHash = HashHandler.generateHash(passwordHash)
-
-    if savedHash != actualHash:
-        return False
-
-    status = data[2] # Account closure check
-    if status == Settings.closedAccountString:
-        return False
-
-    return True
-
-
-
-
-def getUserProjects(username: str) -> list[str] | None:
-
-    result = database.select("""
-    SELECT project_id, username, role, entry_hash FROM public.project_members
-    WHERE username = %s
-    """, (username,))
-
-    if result == None:
-        return None
-
-    projects = result
-    projectIds = [project[0] for project in projects]
-
-    result = database.select("""
-    SELECT id, name, entry_hash FROM public.projects
-    WHERE id = Any(%s)
-    """, (projectIds,))
-
-    if result == None:
-        return None
-
-    return [item[1] for item in result]
-
-
-<<<<<<< HEAD
-
-
-def getUserRoles(username: str):
-
-    result = database.select("""
-    SELECT username, role, entry_hash FROM public.roles
-    WHERE username = %s
-    """, (username,))
-=======
-    
-
-
-
-
-def listProjectFiles(project: str) -> list[list[str]] | None:
-
-    result = database.select("""
-    SELECT id, project_id, name, parent_id, entry_hash FROM public.project_folders
-    WHERE project_id = %s
-    """, (project,))
->>>>>>> 47991cb2e0fd64f4b27ba1094c0d251c389e3e5c
-
-    if result == None:
-        return None
-
-<<<<<<< HEAD
-    return [item[1] for item in result]
-=======
-    folders = result
-    
-    layers: list[list[str]] = []
-
-    currentLayer: int = -1
-
-    while len(folders) > 0:
-        currentLayer += 1
-        layers.append([])
-
-        foldersToRemove = []
-        for folder in folders:
-
-            if currentLayer == 0 and folder[3] == None or \
-                folder[3] in layers[currentLayer - 1]:
-
-                layers[currentLayer].append(folder)
-                foldersToRemove.append(folder)
-
-        for folder in foldersToRemove:
-            folders.remove(folder)
-
-    layers.append([]) # Add the layer for the folders in the layer above
->>>>>>> 47991cb2e0fd64f4b27ba1094c0d251c389e3e5c
-
-
-
-
-<<<<<<< HEAD
-def createProject(name: str, owner: str):
-
-    # if they are a leader
-    # if exists already, return no
-    # create
-
+def loginUser(username: str, password: str) -> None | str:
 
     database.executeQuery("""
+    SELECT id, password_hash, status FROM public.users
+    WHERE username = %s
+    """, (username,))
 
-    """)
-    pass
-=======
-    result = database.select("""
-    SELECT id, project_id, folder_id, name, file_hash, signature, signer_id, entry_hash FROM public.project_files
-    WHERE project_id = %s
-    """, (project,))
+    result = database.fetchone()
 
     if result == None:
+        logger.warning(f"Login attempt made to non-existant account: {username}")
         return None
+
+    savedHash = result[1]
     
-    files = result
+    if HashHandler.verifyHash(password, savedHash) == False:
+        logger.warning(f"Failed login attempt. User: '{username}'")
+        return None
 
-    for file in files:
-        parentFolder = file[3]
-        for i in range(len(layers)):
-            layer = layers[i]
-            if parentFolder in layer:
-                layers[i + 1].append(file)
-                break
+    status = result[2] # Account closure check
+    if status == Settings.closedAccountString:
+        logger.warning(f"User with closed account attempted to login. User: '{username}'")
+        return None
 
-    return layers
+    return result[0]
+
+
+
+
+def getUserProjects(user_id: str) -> list[str]:
+
+    database.executeQuery("""
+    SELECT 
+        pr.name
+    FROM public.project_members AS pm
+    WHERE pm.user_id = %s
+    JOIN public.projects as pr
+        ON pm.project_id = pr.id
+    """, (user_id,))
+
+
+    result = database.fetchall()
+
+    return [item[0] for item in result]
+
+
+
+
+def getUserRoles(user_id: str) -> list[str] | None:
+
+    database.executeQuery("""
+    SELECT user_id, role FROM public.roles
+    WHERE user_id = %s
+    """, (user_id,))
+
+    result = database.fetchall()
+
+    return [item[1] for item in result]
+    
+
+
+
+
+def listProjectFiles(project_id: str) -> list[tuple[str, str, str, str]]:
+
+    database.executeQuery("""
+    SELECT name, file_hash, signature, signer_id
+    WHERE project_id = %s
+    """, (project_id,))
+
+    result = database.fetchall() 
+
+    return [(file[0], file[1], file[2], file[3]) for file in result]
+
 
 
     
 
                 
->>>>>>> 47991cb2e0fd64f4b27ba1094c0d251c389e3e5c
+def createProject(project_name: str, user_id: str) -> bool:
+
+    database.executeQuery("""
+    SELECT * FROM public.projects 
+    WHERE name = %s
+    """, (project_name,))
+
+    result = database.fetchone()
+    if result != None:
+        return False
+
+
+    
+    database.cur.execute("""
+    INSERT INTO public.projects (name)
+    VALUES (%s)
+    RETURNING id
+    """, (project_name))
+
+    result = database.fetchone()
+    if result == None:
+        logger.error(f"Failed to create project for unknown reason. Name: '{project_name}'")
+        return False
+
+    project_id = result[0]
+
+
+
+    database.cur.execute("""
+    INSERT INTO public.project_leaders (project_id, user_id, encrypted_public_key, encrypted_private_key)
+    """, (project_id, user_id, ))
+
+    database.conn.commit()
+
+    return True
