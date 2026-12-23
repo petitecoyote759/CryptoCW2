@@ -1,4 +1,4 @@
-tokenDuration: int = 24 # hours
+tokenDuration: int = 1 # hours
 
 maxFileSize: int = 1024 # MB
 
