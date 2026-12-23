@@ -1,30 +1,28 @@
-from App import app, getRequestJson, addResponseHash
+from App import app, getRequestJson, addResponseHash, logger
 from typing import Any
 from ....Handlers import DBHandler
-from flask import request
-from ....Handlers import SessionHandler
+from flask import request, session
+from ....Decorators import *
+from messages import Messages
+
 
 
 @app.route("/api/project/<project>/create", methods=["POST"])
-def example(project: str):
+@requires_session
+@requires_perms(Perms.ProjectLeader)
+def createProject(project: str):
 
     # Require parameters
     json: dict[str, Any] = getRequestJson({"name": str}) 
     if "error" in json:
+        logger.error(f"Invalid inputs, request json error: '{json["error"]}'")
         return json, 400
 
+    user_id = session["id"]
 
-    result, code = SessionHandler.getSessionInfo()
-    if code != 200:
-        return result, code
-    username = result["username"]
+    success: bool = DBHandler.createProject(project, user_id)
 
+    if success:
+        return {"success": Messages.SUCCESSFUL_PROJECT_CREATE}, 201
 
-    # Perform Actions
-    roles = DBHandler.getUserRoles(username)
-
-    DBHandler.createProject()
-
-
-
-    return addResponseHash({}), 200
+    return {"error": Messages.FAILED_PROJECT_CREATE}, 500

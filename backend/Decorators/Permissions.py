@@ -20,7 +20,7 @@ def requires_perms(*required_perms):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
-            user_perms = session.get("perms", [])
+            user_perms = session.get("roles", [])
 
             if any(perm.value in user_perms for perm in required_perms) == False:
 

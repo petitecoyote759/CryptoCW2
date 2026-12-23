@@ -1,13 +1,14 @@
-from App import app, getRequestJson, sessions, addResponseHash
-from ConsoleHandler import sessionLock, latestSession
+from App import app, getRequestJson, addResponseHash, csrf, logger
+from flask_wtf.csrf import generate_csrf
 from typing import Any
-from ..Handlers import DBHandler, SessionHandler
-from flask import Response, jsonify
-import Settings
+from ..Handlers import DBHandler
+from flask import Response, jsonify, session
+from messages import Messages
 
 
 
 @app.route("/api/login", methods=["POST"])
+@csrf.exempt
 def login():
 
     # Require parameters
@@ -15,31 +16,40 @@ def login():
     if "error" in json:
         return json, 400
 
+    username: str = json["username"]
+    password: str = json["password"]
+
     # Attempt to log in
-    result = DBHandler.login(json["username"], json["password"])
-    if result == False:
-        return {"error": "Login Failed."}
+    result = DBHandler.loginUser(username, password)
+    if result == None:
+        logger.info(f"Failed login attempt, username: '{username}', password: '{password}'")
+        return {"error": Messages.LOGIN_FAILED}
 
-    # Create session
-    token: str = SessionHandler.createSession(json["username"])
+    id: str = result
 
-    # For console
-    with sessionLock:
-        latestSession.clear()
-        latestSession.update(sessions)
+    session.clear()
+    session["authenticated"] = True
+    session["username"] = username
+    session["id"] = id
+
+    roles: list[str] = DBHandler.getUserRoles(username) or []
+    session["roles"] = roles
 
 
-    # Add cookie containing session id and make session for user    
-    response: Response = jsonify({"success": "successfully logged in."})
+
+    csrf_token = generate_csrf()
+    
+    response = jsonify({
+        "success": Messages.SUCCESSFUL_LOGIN,
+        "csrf_token": csrf_token
+        })
 
     response.set_cookie(
-        key="session_token",
-        value=token, # SID
-        httponly=True,
-        secure=False, # Should be secure in a production environment
+        "csrf_token", 
+        csrf_token,
+        httponly=False,
+        secure=True,
         samesite="Lax",
-        path="/",
-        max_age=Settings.tokenDuration * 60 * 60
-    )
-
+        path="/")
+        
     return response, 200

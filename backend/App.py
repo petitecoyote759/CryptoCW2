@@ -6,9 +6,14 @@ from typing import Any
 from flask_wtf.csrf import CSRFProtect
 from configparser import ConfigParser, SectionProxy
 import Settings
+import logging
 
 import threading
-from ConsoleHandler import handleConsole
+
+
+
+logger = logging.getLogger(__name__)
+
 
 
 
@@ -58,14 +63,6 @@ currentEncryptionKey: int = int(getEnvItem("current_encryption_key", keys))
 
 
 
-
-
-
-
-sessions: dict[str, dict[str, str]] = {}    
-
-
-    
 
 
 
@@ -141,8 +138,4 @@ csrf = CSRFProtect(app)
 
 
 
-def runFlask():
-    commandThread = threading.Thread(target=handleConsole)
-    commandThread.start()
-
-    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
+app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False, ssl_context="adhoc")

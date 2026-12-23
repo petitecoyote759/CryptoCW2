@@ -1,9 +1,6 @@
 from App import app, getRequestJson, addResponseHash
-from typing import Any
 from ...Handlers import DBHandler
 from flask import request, session
-from ...Handlers import SessionHandler
-from ...Decorators.Permissions import requires_perms, Perms
 from ...Decorators import *
 
 
@@ -12,8 +9,8 @@ from ...Decorators import *
 @requires_session
 def getProjects():
 
-    username = session["username"]
+    user_id = session["id"]
 
-    projects = DBHandler.getUserProjects(username)
+    projects = DBHandler.getUserProjects(user_id)
 
     return {"projects": projects}, 200
