@@ -39,14 +39,15 @@ CREATE TABLE "project_leaders" (
   "project_id" uuid NOT NULL,
   "user_id" uuid NOT NULL,
   "encrypted_private_key" bytea NOT NULL,
-  "public_key" bytea NOT NULL
+  "public_key" bytea NOT NULL,
+  "encryption_key_ver" integer NOT NULL
 );
 
 CREATE UNIQUE INDEX ON "roles" ("user_id", "role");
 
 CREATE UNIQUE INDEX ON "project_members" ("project_id", "user_id");
 
-CREATE UNIQUE INDEX ON "project_files" ("id", "project_id");
+CREATE UNIQUE INDEX ON "project_files" ("name", "project_id");
 
 CREATE UNIQUE INDEX ON "project_leaders" ("project_id");
 

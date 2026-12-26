@@ -50,7 +50,7 @@ Table project_files {
   signer_id uuid
 
   indexes {
-    (id, project_id) [unique]
+    (name, project_id) [unique]
   }
 }
 
@@ -62,6 +62,7 @@ Table project_leaders {
 
   encrypted_private_key bytea [not null]
   public_key bytea [not null]
+  encryption_key_ver integer [not null]
 
   indexes {
     (project_id) [unique]
