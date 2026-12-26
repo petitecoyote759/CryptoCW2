@@ -127,5 +127,6 @@ csrf = CSRFProtect(app)
 
 
 
-
-app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False, ssl_context="adhoc")
+def runFlask():
+    print(app.url_map)
+    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
