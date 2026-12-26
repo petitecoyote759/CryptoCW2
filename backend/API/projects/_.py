@@ -1,4 +1,4 @@
-from App import app, getRequestJson, addResponseHash
+from App import app, getRequestJson
 from Handlers import DBHandler
 from flask import request, session
 from Decorators import *
