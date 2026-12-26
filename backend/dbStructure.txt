@@ -3,7 +3,7 @@
 
 
 Table users {
-  id uuid [pk]
+  id uuid [pk, default: `gen_random_uuid()`]
   username varchar [unique]
   password_hash varchar [not null]
   status varchar [not null]
@@ -11,7 +11,7 @@ Table users {
 
 
 Table roles {
-  id uuid [pk]
+  id uuid [pk, default: `gen_random_uuid()`]
   user_id uuid [not null]
   role varchar [not null]
 
@@ -26,7 +26,7 @@ Table projects {
 }
 
 Table project_members {
-  id uuid [pk]
+  id uuid [pk, default: `gen_random_uuid()`]
   project_id uuid [not null]
   user_id uuid [not null]
   access_level varchar [not null]
@@ -38,11 +38,14 @@ Table project_members {
 
 
 Table project_files {
-  id uuid [pk]
+  id uuid [pk, default: `gen_random_uuid()`]
   project_id uuid [not null]
   name text [not null]
   file_hash varchar [not null]
   
+  data bytea [not null]
+  encryption_key_ver integer [not null]
+
   signature varchar
   signer_id uuid
 
@@ -53,15 +56,15 @@ Table project_files {
 
 
 Table project_leaders {
-  id uuid [pk]
+  id uuid [pk, default: `gen_random_uuid()`]
   project_id uuid [not null]
   user_id uuid [not null]
 
-  encrypted_public_key bytea [not null]
   encrypted_private_key bytea [not null]
+  public_key bytea [not null]
 
   indexes {
-    (user_id, project_id) [unique]
+    (project_id) [unique]
   }
 }
 
@@ -80,13 +83,13 @@ Table project_leaders {
 
 
 
-ref: users.id < roles.user_id
-ref: users.id < project_members.user_id
+ref: users.id < roles.user_id [delete: cascade, update: cascade]
+ref: users.id < project_members.user_id [delete: cascade, update: cascade]
 
-ref: projects.id < project_members.project_id
-ref: projects.id < project_files.project_id
+ref: projects.id < project_members.project_id [delete: cascade, update: cascade]
+ref: projects.id < project_files.project_id [delete: cascade, update: cascade]
 
-ref: projects.id < project_leaders.project_id
-ref: users.id < project_leaders.user_id
+ref: projects.id - project_leaders.project_id [delete: cascade, update: cascade]
+ref: users.id < project_leaders.user_id [delete: cascade, update: cascade]
 
 

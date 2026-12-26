@@ -1,12 +1,12 @@
 CREATE TABLE "users" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "username" varchar UNIQUE,
   "password_hash" varchar NOT NULL,
   "status" varchar NOT NULL
 );
 
 CREATE TABLE "roles" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "user_id" uuid NOT NULL,
   "role" varchar NOT NULL
 );
@@ -17,27 +17,29 @@ CREATE TABLE "projects" (
 );
 
 CREATE TABLE "project_members" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "project_id" uuid NOT NULL,
   "user_id" uuid NOT NULL,
   "access_level" varchar NOT NULL
 );
 
 CREATE TABLE "project_files" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "project_id" uuid NOT NULL,
   "name" text NOT NULL,
   "file_hash" varchar NOT NULL,
+  "data" bytea NOT NULL,
+  "encryption_key_ver" integer NOT NULL,
   "signature" varchar,
   "signer_id" uuid
 );
 
 CREATE TABLE "project_leaders" (
-  "id" uuid PRIMARY KEY,
+  "id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
   "project_id" uuid NOT NULL,
   "user_id" uuid NOT NULL,
-  "encrypted_public_key" bytea NOT NULL,
-  "encrypted_private_key" bytea NOT NULL
+  "encrypted_private_key" bytea NOT NULL,
+  "public_key" bytea NOT NULL
 );
 
 CREATE UNIQUE INDEX ON "roles" ("user_id", "role");
@@ -46,16 +48,16 @@ CREATE UNIQUE INDEX ON "project_members" ("project_id", "user_id");
 
 CREATE UNIQUE INDEX ON "project_files" ("id", "project_id");
 
-CREATE UNIQUE INDEX ON "project_leaders" ("user_id", "project_id");
+CREATE UNIQUE INDEX ON "project_leaders" ("project_id");
 
-ALTER TABLE "roles" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "roles" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_members" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_members" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_members" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_members" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") ON DELETE CASCADE ON UPDATE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_files" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_files" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") ON DELETE CASCADE ON UPDATE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_leaders" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_leaders" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") ON DELETE CASCADE ON UPDATE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "project_leaders" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "project_leaders" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
