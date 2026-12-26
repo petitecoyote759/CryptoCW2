@@ -110,26 +110,6 @@ def getRequestJson(required: dict[str, type], soft: bool = False) -> dict[str, A
 
 
 
-def addResponseHash(data: dict[str, Any]):
-    """Adds a hash to the response for integrity checks"""
-    hash = hashlib.sha256(json.dumps(
-        data, 
-        sort_keys=True,
-        separators=(",", ":"),
-        default=str
-        ).encode()).hexdigest
-    data["ResponseIntegrityHash"] = hash
-    
-    return data
-
-
-
-
-
-
-
-
-
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = Settings.maxFileSize * 1024 * 1024
 CORS(app,
