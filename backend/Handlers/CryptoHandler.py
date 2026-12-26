@@ -2,6 +2,7 @@ from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey, EllipticCurvePublicKey
 from cryptography.hazmat.primitives import hashes, serialization
+import hashlib
 
 
 def generate_AES_key() -> str:
@@ -59,3 +60,9 @@ def import_EC_key(encrypted_key: bytes, encryption_key: bytes) -> tuple[Elliptic
     
     public_key = private_key.public_key()
     return private_key, public_key
+
+
+
+
+def generate_integrity_hash(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
