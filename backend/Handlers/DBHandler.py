@@ -350,7 +350,7 @@ def get_project_name(id: str) -> str | None:
 def get_project_id(name: str) -> str | None:
 
     database.executeQuery("""
-    SELECT name FROM public.projects
+    SELECT id FROM public.projects
     WHERE name = %s
     """, (name,))
 
@@ -373,26 +373,80 @@ def get_project_id(name: str) -> str | None:
 
 def sign_project_file(user_id: str, project_id: str, file_name: str, getKey: Callable[[int], str | None]) -> dict[str, str]:
 
+    
+    database.executeQuery("""
+    SELECT encrypted_private_key, encryption_key_ver FROM public.project_leaders
+    WHERE project_id = %s AND user_id = %s
+    """, (project_id, user_id))
+
+    result = database.fetchone()
+    if result == None:
+        return {"error": f"You are not project leader of this project."}
+
+    encrypted_private_key: bytes = result[0]
+    private_key_encryption_ver: int = result[1]
+    
+    private_key_encryption_key: str | None = getKey(private_key_encryption_ver)
+    if private_key_encryption_key == None:
+        logger.error(f"Invalid encryption key version found for user = '{user_id}' on project '{project_id}'. Found '{private_key_encryption_ver}'")
+        return {"error": f"Invalid encryption key version. Found {private_key_encryption_ver}"}
+
+    keys = CryptoHandler.import_EC_key(encrypted_private_key, private_key_encryption_key.encode())
+    if keys == None:
+        logger.error("Failed to load encryption keys.")
+        return {"error": "Failed to load encryption keys"}
+    private_key, public_key = keys
+
+
+
     database.executeQuery("""
     SELECT file_hash, data, encryption_key_ver, signature, signer_id 
     FROM public.project_files
-    WHERE id = %s AND name = %s
+    WHERE project_id = %s AND name = %s
     """, (project_id, file_name))
 
     result = database.fetchone()
     if result == None:
+        logger.warning(f"Attempted to access file that doesnt exist. File = '{project_id}'/'{file_name}'")
         return {"error": "File Not Found"}
 
-    file_hash: str = result[0]
-    data: bytes = result[1]
-    encryption_key_ver: int = result[2]
+    stored_file_hash: str = result[0]
+    data: bytes = bytes(result[1])
+    data_encryption_ver: int = result[2]
     signature: str = result[3]
     signer_id: str = result[4]
 
-    encryption_key: str | None = getKey(encryption_key_ver)
-    if encryption_key == None:
-        return {"error": f"Invalid encryption key version. Found {encryption_key_ver}"}
+    if signature != None and signer_id != None:
+        logger.warning(f"Attempted to sign already signed file. File = '{project_id}'/'{file_name}', signer = '{user_id}', signed_by = '{signer_id}'")
+        return {"error": f"Project file already signed."}
 
-    
+
+    data_encryption_key: str | None = getKey(data_encryption_ver)
+    if data_encryption_key == None:
+        logger.error(f"Invalid encryption key version found for file = '{project_id}'/'{file_name}'. Found '{data_encryption_ver}'")
+        return {"error": f"Invalid encryption key version. Found {data_encryption_ver}"}
+
+    unencrypted_data = CryptoHandler.AES_decrypt_data(data_encryption_key, data)
+    actual_file_hash = CryptoHandler.generate_integrity_hash(unencrypted_data)
+
+    if actual_file_hash != stored_file_hash:
+        logger.critical(f"File integrity check failed, file = '{project_id}'/'{file_name}'. Saved Hash = {stored_file_hash}, Actual Hash = {actual_file_hash}")
+        return {"error": "File has been modified by an unauthorised source."}
+
+
+    new_signature = CryptoHandler.sign_data(private_key, unencrypted_data).hex()
+
+
+    database.executeQuery("""
+    UPDATE public.project_files
+    SET signature = %s, signer_id = %s
+    WHERE project_id = %s AND name = %s
+    """, (new_signature, user_id, project_id, file_name))
+
+    database.conn.commit()
+
+
+    return {"signature": new_signature, "signer_id": user_id}
+
 
     

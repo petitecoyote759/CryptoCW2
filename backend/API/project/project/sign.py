@@ -1,4 +1,4 @@
-from App import app, getRequestJson, logger
+from App import app, getRequestJson, logger, getKey
 from typing import Any
 from Handlers import DBHandler
 from flask import request, session
@@ -26,9 +26,11 @@ def sign_file(project: str):
     if project_id == None:
         return {"error": Messages.ACCESS_DENIED}, 401
     
-    result: dict[str, str] = DBHandler.sign_project_file(user_id, project_id, file_name)
+    result: dict[str, str] = DBHandler.sign_project_file(user_id, project_id, file_name, getKey)
 
     if "error" in result:
         return {"error": result["error"]}
 
-    return {"signature": result["signature"]}, 200
+    username = session["username"]
+
+    return {"signature": result["signature"], "signer": username}, 200
