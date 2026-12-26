@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import "./dashboard.css"
+import { getProjects, getProjectFiles, type ProjectFile } from "../apiHandler";
+import { Client } from "../Client";
+import { UploadSymbol, DownloadSymbol, DeleteSymbol } from "../Symbols";
+
+
+
+type dashboardParams = {
+  client: Client
+}
+
+
+
+
+export default function Dashboard({ client }: dashboardParams) {
+
+  const [projects, setProjects] = useState<string[]>([]);
+  
+  const [currentProject, setCurrentProject] = useState<string | null>(null);
+  const [projectFiles, setProjectFiles] = useState<ProjectFile[] | null>(null);
+
+
+
+  useEffect(() => {
+
+      async function loadProjects() {
+        getProjects(client)
+          .then(data => setProjects(data));
+      }
+
+      loadProjects();
+  }, []);
+
+
+
+
+
+
+
+
+  return (
+    <>
+
+      <header className='topbar'>
+        <div className="topbar-left">
+          <div className="logo">C</div>
+          <span className="app-name">CryptoCW</span>
+          <span className="topbar-divider">/</span>
+          <span className="page-name">{currentProject}</span>
+        </div>
+        <div className="topbar-right">
+          <button className="light-mode-swap" 
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              const html = document.documentElement;
+              const isDark = html.dataset.theme == "dark";
+              html.dataset.theme = isDark ? "light" : "dark";
+              localStorage.setItem("theme", html.dataset.theme)
+            }}
+          >
+            ☽
+          </button>
+        </div>
+      </header>
+
+
+
+      <div className="main-layout">
+        <aside className="sidebar">
+          {
+            projects.map(
+              (project) => (
+              <button 
+                className="project"
+                key={project}
+                onClick={() => {
+                  setCurrentProject(project);
+                  getProjectFiles(client, project).then(data => setProjectFiles(data))
+                }}
+              >
+                <h1>{project}</h1>
+              </button>
+              )
+            )
+          }
+        </aside>
+
+        <main className="main">
+
+          <table>
+            <thead>
+              <tr>
+              <th>File Name</th>
+              <th>File Hash</th>
+              <th>Signed By</th>
+              <th className="file-options">Options</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {projectFiles != null && (
+                projectFiles.map((file) => (
+                  <tr key={file.name}>
+                    <td>{file.name}</td>
+                    <td>{file.file_hash}</td>
+                    <td>{file.signer ?? 
+                      (() => {
+                        if (client.IsProjectLeader()) {
+                          return <button className="sign-button">Sign File</button>
+                        }
+                        return <i style={{color: 'var(--text-muted)'}}>Unsigned</i>
+                      })()
+                      }</td>
+                    <td className="file-options">
+                      <button title="Download">
+                        <DownloadSymbol/>
+                      </button>
+                      <button title="Delete">
+                        <DeleteSymbol/>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </main>
+      </div>
+
+    </>
+  )
+}

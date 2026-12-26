@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light;
+
+  --bg: white;
+  --main-bg: #f5f5f5;
+  --border: #e5e5e5;
+  --border2: #d0d0d0;
+  --text-colour: #123;
+  --text-muted: #345;
+  --shadow: rgba(0, 0, 0, 0.1);
+
+  --gradient-a: #d2d2c5;
+  --gradient-b: rgba(210, 210, 237, 1);
+  --gradient-c: rgba(255, 255, 255, 1);
+
+  --shadow: rgba(0, 0, 20, 0.1)
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #1a1822;
+  --main-bg: #202127;
+  --border: #252631;
+  --border2: #353540;
+  --text-colour: #cde;
+  --text-muted: #abc;
+  --shadow: rgba(255, 255, 255, 0.1);
+
+  --gradient-a: #181821;
+  --gradient-b: rgba(24, 24, 33, 1);
+  --gradient-c: rgba(0, 0, 0, 1);
+
+  --shadow: rgba(230, 230, 255, 0.05)
+}
+
+
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Inter;
+  background: var(--main-bg);
+  color: var(--text-colour);
+}
+
+
+
+.app {
+  
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
