@@ -8,7 +8,7 @@ from API.messages import Messages
 
 @app.route("/api/project/<project>/files", methods=["GET"])
 @requires_session
-@requires_perms(Perms.Researcher)
+@requires_perms(Perms.Researcher, Perms.ProjectLeader)
 def manage_files(project: str):
 
     id = session["id"]
