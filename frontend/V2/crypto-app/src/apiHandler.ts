@@ -76,3 +76,24 @@ export async function getProjectFiles(client: Client, project: string): Promise<
 
     return data.files
 }
+
+
+
+export async function requestFileSignature(client: Client, project: string, file: string): Promise<string | null> {
+
+    const response = await fetch(`${url}/api/project/${project}/sign`, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-Token': client.csrf_token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({file_name: file}),
+        credentials: 'include'
+    })
+
+    const data = await response.json()
+
+    console.log(`Request to sign returned '${JSON.stringify(data)}'`)
+
+    return data.signature
+}

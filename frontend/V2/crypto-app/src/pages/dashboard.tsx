@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./dashboard.css"
-import { getProjects, getProjectFiles, type ProjectFile } from "../apiHandler";
+import { getProjects, getProjectFiles, type ProjectFile, requestFileSignature } from "../apiHandler";
 import { Client } from "../Client";
 import { UploadSymbol, DownloadSymbol, DeleteSymbol } from "../Symbols";
 
@@ -107,7 +107,21 @@ export default function Dashboard({ client }: dashboardParams) {
                     <td>{file.signer ?? 
                       (() => {
                         if (client.IsProjectLeader()) {
-                          return <button className="sign-button">Sign File</button>
+                          return <button 
+                            className="sign-button"
+                            onClick={() => requestFileSignature(client, currentProject, file.name).then(sig => 
+                            {
+                              if (sig == null) {return;}
+                              const signer = client.username
+                              setProjectFiles(prev => 
+                                prev ? prev.map(f =>
+                                  f.name === file.name ? { ...f, sig, signer } : f
+                                )
+                                : null
+                              )
+                            }
+                            )}
+                          >Sign File</button>
                         }
                         return <i style={{color: 'var(--text-muted)'}}>Unsigned</i>
                       })()
