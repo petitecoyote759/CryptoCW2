@@ -68,9 +68,13 @@ for i in range(len(encryptionKeys)):
 currentEncryptionKey: int = int(getEnvItem("current_encryption_key", keys))
 
 
+def getCurrentKey() -> tuple[str, int]:
+    return encryptionKeys[currentEncryptionKey], currentEncryptionKey
 
-
-
+def getKey(number: int) -> str | None:
+    if (0 <= number and number < len(encryptionKeys)) == False:
+        return None
+    return encryptionKeys[number]
 
 
 
