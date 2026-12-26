@@ -7,6 +7,12 @@ from flask_wtf.csrf import CSRFProtect
 from configparser import ConfigParser, SectionProxy
 import Settings
 import logging
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%H:%M:%S"
+)
+
 
 import threading
 
