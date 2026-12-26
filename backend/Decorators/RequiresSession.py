@@ -5,19 +5,17 @@ from functools import wraps
 
 
 
-def requires_session(*required_perms):
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
+def requires_session(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
 
-            if session.get("authenticated", False) == False:
-                return {"error": "Session missing or invalid"}, 401
+        if session.get("authenticated", False) == False:
+            return {"error": "Session missing or invalid"}, 401
 
-            return func(*args, **kwargs)
+        return func(*args, **kwargs)
 
-        return wrapper
-    return decorator
-
+    return wrapper
+    
 
 
 

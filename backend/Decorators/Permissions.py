@@ -24,7 +24,7 @@ def requires_perms(*required_perms):
 
             if any(perm.value in user_perms for perm in required_perms) == False:
 
-                return {"error": "Missing required permissions"}, 403
+                return {"error": f"Missing required permissions, found '{user_perms}'."}, 403
 
             return func(*args, **kwargs)
 

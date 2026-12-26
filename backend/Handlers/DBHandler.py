@@ -10,6 +10,8 @@ import json
 import Settings
 from uuid import UUID
 import logging
+from Handlers import CryptoHandler
+from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +136,7 @@ def loginUser(username: str, password: str) -> None | str:
     savedHash = result[1]
     
     if HashHandler.verifyHash(password, savedHash) == False:
-        logger.warning(f"Failed login attempt. User: '{username}'")
+        logger.warning(f"Failed login attempt. User: '{username}'. Incorrect Password.")
         return None
 
     status = result[2] # Account closure check
@@ -153,9 +155,9 @@ def getUserProjects(user_id: str) -> list[str]:
     SELECT 
         pr.name
     FROM public.project_members AS pm
-    WHERE pm.user_id = %s
     JOIN public.projects as pr
         ON pm.project_id = pr.id
+    WHERE pm.user_id = %s
     """, (user_id,))
 
 
@@ -166,7 +168,7 @@ def getUserProjects(user_id: str) -> list[str]:
 
 
 
-def getUserRoles(user_id: str) -> list[str] | None:
+def getUserRoles(user_id: str) -> list[str]:
 
     database.executeQuery("""
     SELECT user_id, role FROM public.roles
@@ -197,7 +199,7 @@ def listProjectFiles(project_id: str) -> list[tuple[str, str, str, str]]:
     
 
                 
-def createProject(project_name: str, user_id: str) -> bool:
+def createProject(project_name: str, user_id: str, encryption_key: str) -> bool:
 
     database.executeQuery("""
     SELECT * FROM public.projects 
@@ -224,11 +226,173 @@ def createProject(project_name: str, user_id: str) -> bool:
     project_id = result[0]
 
 
+    private_key, public_key = CryptoHandler.generate_key_pair()
+    exported_key = CryptoHandler.export_EC_key(private_key, encryption_key.encode())
 
     database.cur.execute("""
-    INSERT INTO public.project_leaders (project_id, user_id, encrypted_public_key, encrypted_private_key)
-    """, (project_id, user_id, ))
+    INSERT INTO public.project_leaders (project_id, user_id, encrypted_private_key, public_key)
+    VALUES (%s, %s, %s)
+    """, (project_id, user_id, exported_key, public_key))
 
     database.conn.commit()
 
     return True
+
+
+
+
+
+
+
+
+
+
+def user_can_access_project(id: str, project_name: str):
+
+    database.executeQuery("""
+    SELECT 1
+    FROM public.project_members AS pm
+    JOIN public.projects AS p 
+        ON pm.project_id = p.id
+    WHERE pm.user_id = %s AND p.name = %s
+    """, (id, project_name))
+
+    can_access: bool = database.fetchone() != None
+
+    return can_access
+
+
+def get_project_files(project_name: str) -> list[dict[str, str | None]]:
+
+    database.executeQuery("""
+    SELECT pf.name, pf.file_hash, pf.signature, pf.signer_id
+    FROM public.project_files AS pf
+    JOIN public.projects AS p
+        ON pf.project_id = p.id
+    WHERE p.name = %s
+    """, (project_name,))
+
+    result = database.fetchall()
+
+    return [{"name": item[0], "file_hash": item[1], "signature": item[2], "signer_id": item[3]} for item in result]
+
+
+
+
+def retrieve_project_file(project_name: str, file_name: str) -> tuple[bytes, bytes, bytes, str] | None:
+
+    database.executeQuery("""
+    SELECT 
+        pf.data, 
+        pf.file_hash,
+        pf.signature, 
+        pf.signer_id
+    FROM public.project_files AS pf
+    JOIN public.projects AS p
+        ON pf.project_id = p.id
+    WHERE p.name = %s AND pf.name = %s
+    """, (project_name, file_name))
+
+    result = database.fetchone()
+
+    if result == None:
+        return None
+
+    return result
+
+
+
+
+
+
+
+
+
+
+def get_user_name(id: str) -> str | None:
+
+    database.executeQuery("""
+    SELECT username FROM public.users
+    WHERE id = %s
+    """, (id,))
+
+    result = database.fetchone()
+    if result == None:
+        return None;
+    return result[0]
+
+def get_user_id(username: str) -> str | None:
+
+    database.executeQuery("""
+    SELECT id FROM public.users
+    WHERE username = %s
+    """, (username,))
+
+    result = database.fetchone()
+    if result == None:
+        return None
+    return result[0]
+
+
+
+def get_project_name(id: str) -> str | None:
+
+    database.executeQuery("""
+    SELECT name FROM public.projects
+    WHERE id = %s
+    """, (id,))
+
+    result = database.fetchone()
+    if result == None:
+        return None;
+    return result[0]
+
+def get_project_id(name: str) -> str | None:
+
+    database.executeQuery("""
+    SELECT name FROM public.projects
+    WHERE name = %s
+    """, (name,))
+
+    result = database.fetchone()
+    if result == None:
+        return None
+    return result[0]
+
+
+
+
+
+
+
+
+
+
+
+
+
+def sign_project_file(user_id: str, project_id: str, file_name: str, getKey: Callable[[int], str | None]) -> dict[str, str]:
+
+    database.executeQuery("""
+    SELECT file_hash, data, encryption_key_ver, signature, signer_id 
+    FROM public.project_files
+    WHERE id = %s AND name = %s
+    """, (project_id, file_name))
+
+    result = database.fetchone()
+    if result == None:
+        return {"error": "File Not Found"}
+
+    file_hash: str = result[0]
+    data: bytes = result[1]
+    encryption_key_ver: int = result[2]
+    signature: str = result[3]
+    signer_id: str = result[4]
+
+    encryption_key: str | None = getKey(encryption_key_ver)
+    if encryption_key == None:
+        return {"error": f"Invalid encryption key version. Found {encryption_key_ver}"}
+
+    
+
+    

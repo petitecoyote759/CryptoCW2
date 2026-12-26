@@ -1,7 +1,7 @@
 from App import app, getRequestJson, addResponseHash
-from ...Handlers import DBHandler
+from Handlers import DBHandler
 from flask import request, session
-from ...Decorators import *
+from Decorators import *
 
 
 @app.route("/api/projects", methods=["GET"])

@@ -1,9 +1,9 @@
-from App import app, getRequestJson, addResponseHash, csrf, logger
+from App import app, getRequestJson, csrf, logger
 from flask_wtf.csrf import generate_csrf
 from typing import Any
-from ..Handlers import DBHandler
+from Handlers import DBHandler
 from flask import Response, jsonify, session
-from messages import Messages
+from API.messages import Messages
 
 
 
@@ -22,8 +22,8 @@ def login():
     # Attempt to log in
     result = DBHandler.loginUser(username, password)
     if result == None:
-        logger.info(f"Failed login attempt, username: '{username}', password: '{password}'")
-        return {"error": Messages.LOGIN_FAILED}
+        logger.info(f"Failed login attempt, username: '{username}'")
+        return {"error": Messages.LOGIN_FAILED}, 401
 
     id: str = result
 
@@ -32,7 +32,7 @@ def login():
     session["username"] = username
     session["id"] = id
 
-    roles: list[str] = DBHandler.getUserRoles(username) or []
+    roles: list[str] = DBHandler.getUserRoles(id)
     session["roles"] = roles
 
 
@@ -41,14 +41,15 @@ def login():
     
     response = jsonify({
         "success": Messages.SUCCESSFUL_LOGIN,
-        "csrf_token": csrf_token
+        "csrf_token": csrf_token,
+        "roles": roles
         })
 
     response.set_cookie(
         "csrf_token", 
         csrf_token,
         httponly=False,
-        secure=True,
+        secure=False, # Should be true in production
         samesite="Lax",
         path="/")
         

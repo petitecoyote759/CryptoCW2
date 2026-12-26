@@ -1,9 +1,10 @@
-from enum import Enum
 
-
-class Messages(Enum):
+class Messages:
     SUCCESSFUL_LOGIN = "Successfully Logged In."
     LOGIN_FAILED = "Login Failed."
 
     SUCCESSFUL_PROJECT_CREATE = "Successfully Created Project."
     FAILED_PROJECT_CREATE = "Failed Project Creation"
+
+    ACCESS_DENIED = "Access Was Denied."
+    PROJECT_FILE_NOT_FOUND = "Project File Not Found."
