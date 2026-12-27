@@ -2,7 +2,9 @@ from flask import Flask, request, session
 from flask_cors import CORS
 import os, json, base64, hashlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
+from types import NoneType, UnionType
+import typing
 from flask_wtf.csrf import CSRFProtect
 from configparser import ConfigParser, SectionProxy
 import Settings
@@ -79,26 +81,33 @@ def getKey(number: int) -> str | None:
 
 
 
+def _type_is_nullable(var_type: type):
+    origin = typing.get_origin(var_type)
+    if origin is Union or origin is UnionType:
+        return NoneType in typing.get_args(var_type)
 
+    return False
 
-def getRequestJson(required: dict[str, type], soft: bool = False) -> dict[str, Any]:
+def getRequestJson(required: dict[str, type]) -> dict[str, Any]:
     """
-    Gets the json from the most recent request, if 'soft' then it will not return error on missing param
+    Gets the json from the most recent request, if nullable (union with None) then it will return None instead of error on missing param
     """
 
     data = request.get_json()
     values: dict[str, Any] = {}
 
     for key in required:
+        var_type: type = required[key] 
         value: Any | None = data.get(key)
         if value == None:
-            if soft:
-                continue
+            if _type_is_nullable(var_type):
+                values[key] = None
             else:
                 return {"error": f"missing {key} in parameters"}
         if not isinstance(value, required[key]): # is not correct type
-            if soft:
-                continue
+            logger.warning(f"When accessing required parameters from json, one was the wrong type. required = '{required}', data = '{data}'")
+            if _type_is_nullable(var_type):
+                values[key] = None
             else:
                 return {"error": f"parameter {key} was incorrect type, should be {required[key]}"}
         values[key] = value
