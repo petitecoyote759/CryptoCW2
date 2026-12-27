@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./dashboard.css"
-import { getProjects, getProjectFiles, type ProjectFile, requestFileSignature } from "../apiHandler";
+import { getProjects, getProjectFiles, type ProjectFile, requestFileSignature, type ProjectInfo } from "../apiHandler";
 import { Client } from "../Client";
 import { UploadSymbol, DownloadSymbol, DeleteSymbol } from "../Symbols";
 
@@ -15,9 +15,9 @@ type dashboardParams = {
 
 export default function Dashboard({ client }: dashboardParams) {
 
-  const [projects, setProjects] = useState<string[]>([]);
+  const [projects, setProjects] = useState<ProjectInfo[]>([]);
   
-  const [currentProject, setCurrentProject] = useState<string | null>(null);
+  const [currentProject, setCurrentProject] = useState<ProjectInfo | null>(null);
   const [projectFiles, setProjectFiles] = useState<ProjectFile[] | null>(null);
 
 
@@ -47,7 +47,7 @@ export default function Dashboard({ client }: dashboardParams) {
           <div className="logo">C</div>
           <span className="app-name">CryptoCW</span>
           <span className="topbar-divider">/</span>
-          <span className="page-name">{currentProject}</span>
+          <span className="page-name">{currentProject?.project_name}</span>
         </div>
         <div className="topbar-right">
           <button className="light-mode-swap" 
@@ -72,14 +72,14 @@ export default function Dashboard({ client }: dashboardParams) {
             projects.map(
               (project) => (
               <button 
-                className="project"
-                key={project}
+                className={`project ${project.project_name == currentProject?.project_name ? 'project-selected' : ''}`}
+                key={project.project_name}
                 onClick={() => {
                   setCurrentProject(project);
-                  getProjectFiles(client, project).then(data => setProjectFiles(data))
+                  getProjectFiles(client, project.project_name).then(data => setProjectFiles(data))
                 }}
               >
-                <h1>{project}</h1>
+                <h1>{project.project_name}</h1>
               </button>
               )
             )
@@ -106,10 +106,10 @@ export default function Dashboard({ client }: dashboardParams) {
                     <td>{file.file_hash}</td>
                     <td>{file.signer ?? 
                       (() => {
-                        if (client.IsProjectLeader()) {
+                        if (client.IsProjectLeader() && currentProject?.owner == client.username) {
                           return <button 
                             className="sign-button"
-                            onClick={() => requestFileSignature(client, currentProject, file.name).then(sig => 
+                            onClick={() => requestFileSignature(client, currentProject!.project_name, file.name).then(sig => 
                             {
                               if (sig == null) {return;}
                               const signer = client.username

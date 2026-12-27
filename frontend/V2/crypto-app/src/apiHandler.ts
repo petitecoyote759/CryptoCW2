@@ -33,7 +33,12 @@ export async function attemptLogin(username: string, password: string): Promise<
 
 
 
-export async function getProjects(client: Client): Promise<string[]> {
+export type ProjectInfo = {
+    project_name: string,
+    owner: string
+}
+
+export async function getProjects(client: Client): Promise<ProjectInfo[]> {
 
     const response = await fetch(`${url}/api/projects`, {
         method: 'GET',
@@ -47,7 +52,7 @@ export async function getProjects(client: Client): Promise<string[]> {
 
     console.log(`Getting projects. Response: '${JSON.stringify(data)}'`)
 
-    const projects: string[] = data.projects
+    const projects: ProjectInfo[] = data.projects
 
     return projects;
 }

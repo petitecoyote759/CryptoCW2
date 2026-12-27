@@ -57,6 +57,21 @@
 
 
 
+.project {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 8px;
+  background: var(--bg);
+}
+.project:hover {
+  background: var(--main-bg);
+  cursor: pointer;
+}
+.project-selected {
+  background: var(--main-bg);
+}
+
+
 
 
 
@@ -113,16 +128,4 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-}
-
-
-.project {
-  border: none;
-  border-bottom: 1px solid var(--border);
-  padding: 8px;
-  background: var(--bg);
-}
-.project:hover {
-  background: var(--main-bg);
-  cursor: pointer;
 }

@@ -149,21 +149,23 @@ def loginUser(username: str, password: str) -> None | str:
 
 
 
-def getUserProjects(user_id: str) -> list[str]:
+def getUserProjects(user_id: str) -> list[dict[str, str]]:
 
     database.executeQuery("""
     SELECT 
-        pr.name
+        pr.name, pl.user_id
     FROM public.project_members AS pm
     JOIN public.projects as pr
         ON pm.project_id = pr.id
+    JOIN public.project_leaders AS pl
+        ON pl.project_id = pr.id
     WHERE pm.user_id = %s
     """, (user_id,))
 
 
     result = database.fetchall()
 
-    return [item[0] for item in result]
+    return [{"project_name": item[0], "owner_id": item[1]} for item in result]
 
 
 
