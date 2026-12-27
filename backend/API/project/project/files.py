@@ -4,6 +4,7 @@ from Handlers import DBHandler
 from flask import request, session
 from Decorators import *
 from API.messages import Messages
+from HelperFunctions import convert_id_to_name
 
 
 @app.route("/api/project/<project>/files", methods=["GET"])
@@ -20,28 +21,11 @@ def manage_files(project: str):
     if request.method == "GET":
         file_name: str | None = request.headers.get("file")
         if file_name == None: # list mode
+
             
-            signer_names = {}
             project_files = DBHandler.get_project_files(project)
-            for file in project_files:
-                id = file["signer_id"]
-                del file["signer_id"]
 
-
-                if id == None:
-                    file["signer"] = None
-                    continue
-
-                if id in signer_names:
-                    file["signer"] = signer_names[id]
-                    continue
-
-                name = DBHandler.get_user_name(id)
-                signer_names[id] = name
-                file["signer"] = name
-                
-
-
+            project_files = convert_id_to_name(project_files, "signer_id", "signer")
 
             return { "files": project_files }, 200
 
