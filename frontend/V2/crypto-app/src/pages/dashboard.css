@@ -129,3 +129,20 @@
   margin: 0;
   padding: 0;
 }
+.unsign-button {
+  height: 24px;
+  width: 24px;
+  color: rgba(150, 0, 0, 1);
+  margin-left: auto;
+}
+.unsign-button-wrapper {
+  display: flex;
+  padding: 4px;
+}
+
+
+
+
+.main td.no-padding {
+  padding: 0;
+}

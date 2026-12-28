@@ -452,3 +452,102 @@ def sign_project_file(user_id: str, project_id: str, file_name: str, getKey: Cal
 
 
     
+def unsign_project_file(user_id: str, project_id: str, file_name: str) -> dict[str, str]:
+
+    rows = database.executeQuery("""
+    UPDATE public.project_files AS pf
+    SET signature = null, signer_id = null
+
+    FROM public.project_leaders AS pl 
+
+    WHERE pf.project_id = pl.project_id
+        AND pl.user_id = %s 
+        AND pf.name = %s
+        AND pf.project_id = %s  
+
+    """, (user_id, file_name, project_id))
+
+    if rows == 0:
+        return {"error": "File does not exist or you are not the project leader."}
+
+    database.conn.commit()
+
+    return {"success": "File unsigned."}
+
+
+
+
+
+
+
+
+
+
+
+def cycleKey(key_ver: int, old_key: str, new_key: str):
+
+    # files
+
+    database.executeQuery("""
+    SELECT id, file_hash, data 
+    FROM public.project_files
+    WHERE encryption_key_ver = %s 
+    """, (key_ver,))
+
+    files: list[tuple[str, str, bytes]] = database.fetchall()
+
+    for file in files:
+        id = file[0]
+        stored_hash = file[1]
+        encrypted_data = file[2]
+
+        unencrypted_data =  CryptoHandler.AES_decrypt_data(old_key, encrypted_data)
+        actual_hash = CryptoHandler.generate_integrity_hash(unencrypted_data)
+
+        if stored_hash != actual_hash:
+            logger.critical(f"Integrity hash for file = '{id}' failed! Expected '{stored_hash}' got '{actual_hash}'")
+
+        reencrypted_data = CryptoHandler.AES_encrypt_data(new_key, unencrypted_data)
+
+        database.executeQuery("""
+        UPDATE public.project_files
+        SET data = %s
+        WHERE id = %s
+        """, (reencrypted_data, id))
+
+
+
+    # project leader keys
+
+    database.executeQuery("""
+    SELECT id, encrypted_private_key FROM public.project_leaders
+    WHERE encryption_key_ver = %s
+    """, (key_ver,))
+
+    leaders: list[tuple[str, bytes]] = database.fetchall()
+
+    for leader in leaders:
+        id = leader[0]
+        encrypted_private_key = leader[1]
+
+        keys = CryptoHandler.import_EC_key(encrypted_private_key, old_key.encode())
+        if keys is None:
+            logger.critical(f"Project Leader id='{id}' encrypted key failed to import")
+            continue
+
+        private_key, public_key = keys
+        reencrypted_private_key = CryptoHandler.export_EC_key(private_key, new_key.encode())
+
+        database.executeQuery("""
+        UPDATE public.project_leaders
+        SET encrypted_private_key = %s
+        WHERE id = %s
+        """, (reencrypted_private_key, id))
+
+
+    database.conn.commit()
+
+
+
+
+        

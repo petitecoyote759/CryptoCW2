@@ -2,7 +2,7 @@ import { Client } from "./Client";
 
 
 
-const url: string = "http://localhost:5000"
+const url: string = "https://localhost:5000"
 
 
 export async function attemptLogin(username: string, password: string): Promise<Client> {
@@ -61,8 +61,8 @@ export async function getProjects(client: Client): Promise<ProjectInfo[]> {
 export type ProjectFile = {
     name: string,
     file_hash: string,
-    signature: string,
-    signer: string
+    signature: string | null,
+    signer: string | null
 }
 
 export async function getProjectFiles(client: Client, project: string): Promise<ProjectFile[]> {
@@ -101,4 +101,24 @@ export async function requestFileSignature(client: Client, project: string, file
     console.log(`Request to sign returned '${JSON.stringify(data)}'`)
 
     return data.signature
+}
+
+
+export async function unsignFile(client: Client, project: string, file: string): Promise<boolean> {
+
+    const response = await fetch(`${url}/api/project/${project}/sign`, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-Token': client.csrf_token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({file_name: file}),
+        credentials: 'include'
+    })
+
+    const data = await response.json()
+
+    console.log(`Request to unsign returned '${JSON.stringify(data)}'`)
+
+    return "success" in data
 }

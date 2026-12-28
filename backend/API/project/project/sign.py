@@ -6,7 +6,7 @@ from Decorators import *
 from API.messages import Messages
 
 
-@app.route("/api/project/<project>/sign", methods=['POST'])
+@app.route("/api/project/<project>/sign", methods=['POST', 'DELETE'])
 @requires_session
 @requires_perms(Perms.ProjectLeader)
 def sign_file(project: str):
@@ -25,12 +25,26 @@ def sign_file(project: str):
     project_id: str | None = DBHandler.get_project_id(project)
     if project_id == None:
         return {"error": Messages.ACCESS_DENIED}, 401
-    
-    result: dict[str, str] = DBHandler.sign_project_file(user_id, project_id, file_name, getKey)
-
-    if "error" in result:
-        return {"error": result["error"]}
 
     username = session["username"]
 
-    return {"signature": result["signature"], "signer": username}, 200
+
+    if request.method == 'POST':
+        result: dict[str, str] = DBHandler.sign_project_file(user_id, project_id, file_name, getKey)
+
+        if "error" in result:
+            return {"error": result["error"]}
+
+        return {"signature": result["signature"], "signer": username}, 200
+
+    elif request.method == 'DELETE':
+        result: dict[str, str] = DBHandler.unsign_project_file(user_id, project_id, file_name)
+
+        if "error" in result:
+            return {"error": result["error"]}
+
+        return {"success": Messages.UNSIGN_SUCCESSFUL}, 200
+
+
+    return {"error": Messages.METHOD_NOT_ALLOWED}, 405
+                

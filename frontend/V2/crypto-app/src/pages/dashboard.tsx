@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import "./dashboard.css"
-import { getProjects, getProjectFiles, type ProjectFile, requestFileSignature, type ProjectInfo } from "../apiHandler";
+import { getProjects, getProjectFiles, type ProjectFile, requestFileSignature, type ProjectInfo, unsignFile } from "../apiHandler";
 import { Client } from "../Client";
-import { UploadSymbol, DownloadSymbol, DeleteSymbol } from "../Symbols";
-
+import { DownloadSymbol, DeleteSymbol } from "../Symbols";
+import { useNavigate } from "react-router-dom";
 
 
 type dashboardParams = {
@@ -22,14 +22,14 @@ export default function Dashboard({ client }: dashboardParams) {
 
 
 
+  const navigate = useNavigate();
+
+
+
   useEffect(() => {
 
-      async function loadProjects() {
-        getProjects(client)
-          .then(data => setProjects(data));
-      }
-
-      loadProjects();
+    getProjects(client)
+      .then(data => setProjects(data));
   }, []);
 
 
@@ -76,6 +76,7 @@ export default function Dashboard({ client }: dashboardParams) {
                 key={project.project_name}
                 onClick={() => {
                   setCurrentProject(project);
+                  navigate(`/dashboard/${encodeURIComponent(project.project_name)}`);
                   getProjectFiles(client, project.project_name).then(data => setProjectFiles(data))
                 }}
               >
@@ -104,8 +105,35 @@ export default function Dashboard({ client }: dashboardParams) {
                   <tr key={file.name}>
                     <td>{file.name}</td>
                     <td>{file.file_hash}</td>
-                    <td>{file.signer ?? 
+                    <td className={file.signer == client.username ? 'no-padding': ''}>{ 
                       (() => {
+                        if (file.signer != null) {
+                          if (file.signer == client.username) {
+                            return (
+                              <div className="unsign-button-wrapper">
+                                {file.signer}
+                                <button className="unsign-button" 
+                                  title="Unsign"
+                                  onClick={() => unsignFile(client, currentProject!.project_name, file.name).then(result => 
+                                  {
+                                    if (result == null) {return;}
+                                    setProjectFiles(prev => 
+                                      prev ? prev.map(f =>
+                                        f.name === file.name ? { ...f, signature: null, signer: null } : f
+                                      ) 
+                                      : null
+                                    )
+                                  }
+                                  )}
+                                  >
+                                  X
+                                </button>
+                              </div>
+                            )
+                          }
+                          return file.signer;
+                        }
+
                         if (client.IsProjectLeader() && currentProject?.owner == client.username) {
                           return <button 
                             className="sign-button"
