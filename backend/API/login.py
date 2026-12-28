@@ -4,11 +4,13 @@ from typing import Any
 from Handlers import DBHandler
 from flask import Response, jsonify, session
 from API.messages import Messages
+from Decorators.RateLimiter import rate_limited
 
 
 
 @app.route("/api/login", methods=["POST"])
 @csrf.exempt
+@rate_limited(limit=10, window=60)
 def login():
 
     # Require parameters
