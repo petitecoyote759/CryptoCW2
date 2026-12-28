@@ -81,14 +81,14 @@ def getKey(number: int) -> str | None:
 
 
 
-def _type_is_nullable(var_type: type):
+def _type_is_nullable(var_type: type | UnionType):
     origin = typing.get_origin(var_type)
     if origin is Union or origin is UnionType:
         return NoneType in typing.get_args(var_type)
 
     return False
 
-def getRequestJson(required: dict[str, type]) -> dict[str, Any]:
+def getRequestJson(required: dict[str, type | UnionType]) -> dict[str, Any]:
     """
     Gets the json from the most recent request, if nullable (union with None) then it will return None instead of error on missing param
     """
@@ -97,7 +97,7 @@ def getRequestJson(required: dict[str, type]) -> dict[str, Any]:
     values: dict[str, Any] = {}
 
     for key in required:
-        var_type: type = required[key] 
+        var_type: type | UnionType = required[key] 
         value: Any | None = data.get(key)
         if value == None:
             if _type_is_nullable(var_type):
@@ -124,7 +124,7 @@ app.config['MAX_CONTENT_LENGTH'] = Settings.maxFileSize * 1024 * 1024
 CORS(app,
      resources={
          r"/api/*": {
-             "origins": ["http://localhost:5173"] # Would need to be changed in a non-prototype system
+             "origins": ["https://localhost:5173"] # Would need to be changed in a non-prototype system
          }
      },
      supports_credentials=True)
@@ -138,4 +138,10 @@ csrf = CSRFProtect(app)
 
 def runFlask():
     print(app.url_map)
-    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
+    app.run(
+        host='0.0.0.0', 
+        port=5000, 
+        debug=True, 
+        use_reloader=False, 
+        ssl_context=('cert.pem', 'key.pem')
+    )
