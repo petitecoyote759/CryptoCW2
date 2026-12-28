@@ -12,3 +12,5 @@ class Messages:
     UNSIGN_SUCCESSFUL = "Unsign operation was successful."
 
     METHOD_NOT_ALLOWED = "That method is not allowed for this endpoint."
+
+    RATE_LIMIT_REACHED = "Rate limit reached, please make fewer requests."
