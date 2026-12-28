@@ -34,11 +34,6 @@ export default function Dashboard({ client }: dashboardParams) {
 
 
 
-
-
-
-
-
   return (
     <>
 
