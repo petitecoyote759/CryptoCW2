@@ -30,6 +30,26 @@ export async function attemptLogin(username: string, password: string): Promise<
 }
 
 
+export async function restoreSession(): Promise<Client | null> {
+
+    const response = await fetch(`${url}/api/session`, {
+        method: 'GET',
+        credentials: 'include'
+    });
+
+    if (!response.ok) {return null;}
+
+    const data = await response.json()
+
+    return new Client(
+        data.username,
+        data.csrf_token,
+        data.roles
+    )
+}
+
+
+
 
 
 

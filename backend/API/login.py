@@ -51,7 +51,7 @@ def login():
         "csrf_token", 
         csrf_token,
         httponly=False,
-        secure=False, # Should be true in production
+        secure=True,
         samesite="Lax",
         path="/")
         
