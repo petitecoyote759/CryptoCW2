@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Union
 from types import NoneType, UnionType
 import typing
+import datetime
 from flask_wtf.csrf import CSRFProtect
 from configparser import ConfigParser, SectionProxy
 import Settings
@@ -130,6 +131,7 @@ CORS(app,
      supports_credentials=True)
 
 app.secret_key = signingKey
+app.permanent_session_lifetime = datetime.timedelta(minutes=Settings.tokenDuration)
 csrf = CSRFProtect(app)
 
 
