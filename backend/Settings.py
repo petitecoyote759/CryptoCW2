@@ -1,4 +1,5 @@
-tokenDuration: int = 1 # hours
+tokenDuration: int = 30
+"""Session Token Duration in Minutes"""
 
 maxFileSize: int = 1024 # MB
 
