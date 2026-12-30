@@ -6,6 +6,7 @@ import { Client } from './Client'
 import { restoreSession } from './apiHandler'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Dashboard from './pages/dashboard'
+import AdminDashboard from './pages/adminDashboard'
 
 
 function App() {
@@ -48,12 +49,16 @@ function App() {
                 return <Navigate to="/login" replace/>;
               }
 
-              if (client.roles.includes("admin") == false) {
-                console.log(`User is not an admin. Roles = '${client.roles}'. going to projects`)
-                return <Navigate to="/dashboard/projects"/>
+              if (client.roles.length > 1 && client.roles.includes("admin")) {
+                return <Dashboard client={client}/>
               }
 
-              return <Dashboard client={client}/>
+              if (client.roles.includes("admin")) { // only admin
+                return <Navigate to="/dashboard/admin"/>
+              }
+              return <Navigate to="/dashboard/projects"/>
+              
+
             })()
             }
           />
@@ -64,6 +69,16 @@ function App() {
             element={
               client != null
                 ? <ProjectDashboard client={client}/>
+                : <Navigate to="/login" replace />
+            }
+          />
+
+          { /* Admin Dashboard */ } 
+          <Route
+            path="dashboard/admin"
+            element={
+              client != null
+                ? <AdminDashboard client={client}/>
                 : <Navigate to="/login" replace />
             }
           />
