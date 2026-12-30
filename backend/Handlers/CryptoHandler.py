@@ -61,6 +61,15 @@ def import_EC_key(encrypted_key: bytes, encryption_key: bytes) -> tuple[Elliptic
     public_key = private_key.public_key()
     return private_key, public_key
 
+def import_EC_publicKey(key_bytes: bytes) -> EllipticCurvePublicKey | None:
+
+    public_key = serialization.load_pem_public_key(key_bytes)
+
+    if not isinstance(public_key, EllipticCurvePublicKey):
+        return None
+
+    return public_key
+
 
 
 

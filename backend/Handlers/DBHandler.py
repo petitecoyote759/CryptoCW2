@@ -250,6 +250,9 @@ def createProject(project_name: str, user_id: str, encryption_key: str) -> bool:
 
 
 def user_can_access_project(id: str, project_name: str):
+    """
+    Returns True if user can access project, and False if either the user cannot, or if the project does not exist
+    """
 
     database.executeQuery("""
     SELECT 1
@@ -550,4 +553,71 @@ def cycleKey(key_ver: int, old_key: str, new_key: str):
 
 
 
-        
+
+
+
+
+
+
+
+def check_signature(file_name: str, project_id: str, get_key: Callable[[int], str | None]) -> dict[str, Any]:
+
+    database.executeQuery("""
+    SELECT 
+        pf.data, 
+        pf.file_hash, 
+        pf.encryption_key_ver, 
+        pf.signature, 
+        pf.signer_id,
+        pl.public_key
+    FROM public.project_files AS pf
+    JOIN public.project_leaders AS pl
+        ON pl.project_id = pf.project_id
+    WHERE pf.project_id = %s AND pf.name = %s
+    """, (project_id, file_name))
+
+    file: tuple[bytes, str, int, str | None, str | None, bytes] | None = database.fetchone()
+    if file == None:
+        return {"error": "File not found.", "type": "no-file"}
+
+    encrypted_data: bytes = file[0]
+    stored_hash: str = file[1]
+    encryption_key_ver: int = file[2]
+    signature: str | None = file[3]
+    signer_id: str | None = file[4]
+    public_key_bytes: bytes = file[5]
+    public_key = CryptoHandler.import_EC_publicKey(public_key_bytes)
+    if public_key == None:
+        logger.error(f"Public key for project = '{project_id}' failed to import.")
+        return {"error": "Public key failed to import", "type": "failed-key"}
+
+    if signature == None or signer_id == None:
+        return {"error": "File had no signature", "type": "no-sig"}
+
+    encryption_key: str | None = get_key(encryption_key_ver)
+    if encryption_key == None:
+        logger.error(f"Encryption key version was invalid for file = '{file_name}' in project = '{project_id}'. Version = {encryption_key_ver}")
+        return {"error": f"Encryption key version was invalid.", "type": "invalid-key"}
+    data: bytes = CryptoHandler.AES_decrypt_data(encryption_key, encrypted_data)
+
+    actual_hash: str = CryptoHandler.generate_integrity_hash(data)
+    if actual_hash != stored_hash:
+        logger.error(f"Integrity check failed for file = '{file_name}' in project = '{project_id}'")
+        return {"error": "Integrity Check Failed.", "type": "integrity-failure"}
+
+
+    valid: bool = CryptoHandler.check_signature(public_key, data, signature)
+    if valid == False:
+        logger.error(f"Signature check failed for file = '{file_name}' in project = '{project_id}'")
+        return {"error": "Signature Check Failed", "type": "sig-check-fail"}
+
+
+    return {
+        "success": "Signature Check Passed", 
+        "signature": signature, 
+        "signer_id": signer_id, 
+        "public_key_bytes": public_key_bytes
+    }
+    
+
+    
