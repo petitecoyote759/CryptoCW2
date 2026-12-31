@@ -20,7 +20,7 @@ def createProject(project: str):
 
     user_id = session["id"]
 
-    success: bool = DBHandler.createProject(project, user_id, getCurrentKey())
+    success: bool = DBHandler.createProject(project, user_id, getCurrentKey()[0])
 
     if success:
         return {"success": Messages.SUCCESSFUL_PROJECT_CREATE}, 201
