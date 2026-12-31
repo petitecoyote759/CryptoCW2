@@ -95,8 +95,8 @@ def getRequestJson(required: dict[str, type | UnionType]) -> dict[str, Any]:
     """
 
     data = request.get_json()
-    if data == None:
-        logger.error("Missing json in request.")
+    if not isinstance(data, dict):
+        logger.error(f"Incorrect json type in request. Found {type(data)}")
         return {"error": f"Missing json"}
     values: dict[str, Any] = {}
 
