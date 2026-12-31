@@ -104,6 +104,7 @@ def getRequestJson(required: dict[str, type | UnionType]) -> dict[str, Any]:
             if _type_is_nullable(var_type):
                 values[key] = None
             else:
+                logger.warning(f"Request sent missing required parameter '{key}'")
                 return {"error": f"missing {key} in parameters"}
         if not isinstance(value, required[key]): # is not correct type
             logger.warning(f"When accessing required parameters from json, one was the wrong type. required = '{required}', data = '{data}'")

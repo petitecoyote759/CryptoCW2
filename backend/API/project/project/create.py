@@ -10,12 +10,12 @@ from API.messages import Messages
 @app.route("/api/project/<project>/create", methods=["POST"])
 @requires_session
 @requires_perms(Perms.ProjectLeader)
+@rate_limited(limit=2, window=60)
 def createProject(project: str):
 
     # Require parameters
     json: dict[str, Any] = getRequestJson({"name": str}) 
     if "error" in json:
-        logger.error(f"Invalid inputs, request json error: '{json["error"]}'")
         return json, 400
 
     user_id = session["id"]
