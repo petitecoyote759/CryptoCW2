@@ -101,7 +101,7 @@ def test_researcher_cannot_sign_file(researcher_client, monkeypatch: MonkeyPatch
         }
     )
 
-    assert response.status_code == 401
+    assert response.status_code == 403
 
     assert "signature" not in response.get_json()
     assert signing_called == False

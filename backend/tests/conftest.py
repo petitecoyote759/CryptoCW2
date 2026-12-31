@@ -1,6 +1,7 @@
 import pytest
 from App import app
-from Decorators.Permissions import Perms
+
+
 
 
 
@@ -28,7 +29,7 @@ def make_session(client):
         roles=None
     ):
         if roles is None:
-            roles = [str(Perms.Researcher)]
+            roles = ["researcher"]
 
         with client.session_transaction() as session:
             session["authenticated"] = True
@@ -44,16 +45,16 @@ def make_session(client):
 @pytest.fixture
 def researcher_client(make_session):
     return make_session(
-        user_id="researcher-123",
+        user_id="f9de26d1-7da5-4134-9f1c-72c093a2cdab",
         username="researcher",
-        roles=[str(Perms.Researcher)]
+        roles=["researcher"]
     )
 
 
 @pytest.fixture
 def leader_client(make_session):
     return make_session(
-        user_id="leader-123",
+        user_id="1fc4eb39-4e5d-4d9e-aaaf-02184eccf373",
         username="leader",
-        roles=[str(Perms.ProjectLeader)]
+        roles=["project_leader"]
     )
